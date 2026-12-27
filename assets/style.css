@@ -143,3 +143,19 @@ a.paper span{align-self:flex-start;padding:7px 12px;border-radius:18px;backgroun
 @media(hover:hover){a.paper:hover{transform:translateY(-8px) rotate(-1.5deg)}}
 @media(max-width:800px){.sheets main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:76px 20px 0;gap:0}.sheets .art{order:-1;height:min(36svh,300px)}.sheets .say{align-self:start;padding:24px 0 34px}.sheets h1{font-size:54px}#years{gap:14px;margin:22px 0 26px}#years li{width:calc(50% - 7px)}.paper{width:100%;min-height:186px}#years .soon{width:100%;min-height:168px;padding-top:80px}.sheets header{padding-top:10px;padding-bottom:10px;background:#0b3b52d9;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
 #about.in .intro::before{opacity:1}
+
+/* The three quotes: a banner behind a plane, words in the sky, and the sign on the roof (painted by town.js). */
+blockquote{margin:0}
+.tow{display:flex;align-items:center;pointer-events:none}.tow p{position:relative;background:#fff;color:#0b1550;font:700 25px/1.08 var(--big);letter-spacing:.01em;text-wrap:balance;padding:13px 20px 14px 34px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,16px 50%);max-width:none!important;text-shadow:none!important}
+.tow i{flex:0 0 26px;height:26px;border:solid #fff;border-width:2px 0;border-radius:2px;transform:perspective(40px) rotateY(48deg)}.tow svg{flex:none}
+.page.in .tow{animation:fly 7s ease-in-out 1.2s infinite}@keyframes fly{50%{transform:translate(9px,-7px)}}
+.lit{pointer-events:none;color:#fff}.lit p{font:700 27px/1.1 var(--big);text-wrap:balance;text-shadow:0 0 16px #0a1136}.lit footer{margin-top:9px;font-size:14.5px;font-weight:500;color:#ffe3a3;text-shadow:0 0 10px #0a1136}
+@media(min-width:801px){
+.tow{position:absolute;right:var(--gut);top:104px;width:min(460px,38vw)}#services .top p{padding-bottom:4px}
+.lit{position:absolute;z-index:2;right:var(--gut);top:128px;width:min(300px,21vw);text-align:right}
+}
+@media(max-width:800px){
+.tow{margin:4px 0 0 -20px}.tow p{font-size:22px;flex:1;padding-left:30px}.tow svg{width:84px;height:56px;margin-right:-4px}
+.lit{position:relative;z-index:1;padding:22px 34px 34px 0}.lit::before{content:"";position:absolute;z-index:-1;inset:-34px -20px -10px;background:linear-gradient(100deg,#ffe9b03d,#ffe9b000 72%);clip-path:polygon(0 38%,100% 0,100% 100%,0 60%)}
+.stack #why .act:last-child{padding-bottom:84px}.stack .lit{padding-bottom:104px}
+}

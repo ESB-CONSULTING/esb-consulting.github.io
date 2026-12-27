@@ -41,7 +41,7 @@ const rooms = [
   { x: -320, y: -300, w: 320, c: ['#ff9f6e', '#d9604f'], f(x, y, w) { R('#fff3e2', x + 196, y - 124, 100, 58, 4); R('#1c49ff', x + 201, y - 119, 90, 48); P('#fff', [x + 238, y - 106], [x + 238, y - 84], [x + 257, y - 95]); person(x + 92, y, 3, '#2440b8', { stand: 1, arm: .35 }); g.save(); g.translate(x + 128, y - 88); g.rotate(-.12); P('#fff', [0, -7], [30, -18], [30, 18], [0, 7]); R('#1fd59d', -8, -7, 9, 14, 3); g.restore(); for (let i = 0; i < 3; i++) { const q = (t * .7 + i / 3) % 1; g.strokeStyle = `rgba(255,255,255,${(1 - q) * .9})`; g.lineWidth = 3; g.beginPath(); g.arc(x + 146, y - 92, 20 + q * 34, -.75, .5); g.stroke(); } person(x + 238, y, 2, '#ffcf6b', { stand: 1, side: -1, arm: .5, wave: 1 }); plant(x + 28, y, 1.3); R('#e9774f', x + 276, y - 24, 32, 24, 5); } },
   { x: 0, y: -300, w: 320, c: ['#ffd36b', '#eda63c'], f(x, y, w) { R('#fff', x + 120, y - 128, 92, 72, 3); const q = (t * .25) % 1; O('#1fd59d', x + 152, y - 94, 19 * sm(q * 5)); g.fillStyle = '#3f7bff'; const z = sm(q * 5 - 1); g.fillRect(x + 164, y - 84 - 28 * z, 32 * z, 28 * z); P('#ff7d5c', [x + 138, y - 66], [x + 138 + 30 * sm(q * 5 - 2), y - 66], [x + 138 + 15 * sm(q * 5 - 2), y - 66 - 24 * sm(q * 5 - 2)]); L('#8a5a38', 4, [x + 138, y - 56], [x + 126, y]); L('#8a5a38', 4, [x + 194, y - 56], [x + 206, y]); person(x + 84, y, 0, '#8f4be0', { stand: 1, arm: .5, wave: 1 }); ['#1fd59d', '#3f7bff', '#ff7d5c', '#8f7bff', '#fff', '#10204a'].forEach((c, i) => R(c, x + 236 + (i % 3) * 23, y - 122 + floor(i / 3) * 25, 19, 21, 3)); chair(x + 252, y, '#c4682f'); person(x + 254, y - 8, 4, '#1fae83', { side: 1, arm: .1 }); desk(x + 264, y, 50); plant(x + 28, y, 1.1); } }
 ];
-function house(active) {
+function house(active, sign) {
   glow(0, -230, 620, '70,130,255', .28); R('#0a1136', -346, -14, 692, 16, 3); R('#dfe8ff', -332, -462, 664, 462, 6);
   rooms.forEach((q, i) => {
     const h = 142, X = q.x + 5, w = q.w - 10, on = active === i; g.save(); g.beginPath(); g.rect(X, q.y - h - 3, w, h); g.clip();
@@ -53,7 +53,13 @@ function house(active) {
   g.fillStyle = grad(0, -146, 0, -4, '#20306f', '#111b4c'); g.fillRect(-75, -145, 142, 142); lamp(-4, -146, 12); R('#1fd59d', -34, -104, 60, 101, 4); R('#13a77a', -27, -96, 46, 42, 3); O('#fff', 15, -46, 3.5); R('#c9d6ff', -42, -5, 76, 5); plant(-57, -4, .95); plant(49, -4, .95);
   // Roof with the logo
   R('#b9c8f2', -340, -470, 680, 12, 3); plant(-290, -470, 1.5); plant(-252, -470, 1.1); plant(290, -470, 1.5); L('#8fa3dd', 3, [240, -470], [240, -530]); L('#8fa3dd', 3, [226, -516], [254, -516]); O(`rgba(255,120,110,${.5 + .5 * sin(t * 3)})`, 240, -533, 4);
+  if (sign) {
+    // The lit sign on the roof
+    for (const x of [-190, -64, 64, 190]) L('#8fa3dd', 6, [x, -470], [x, -500]); glow(0, -556, 330, '255,205,120', .34); R('#0a1136', -246, -620, 492, 124, 14); g.strokeStyle = '#1fd59d'; g.lineWidth = 5; g.beginPath(); g.roundRect(-237, -611, 474, 106, 9); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#ffe9b0'; g.font = '800 45px "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif'; g.fillText('PLEASURE IN THE JOB PUTS', 0, -571); g.fillText('PERFECTION IN THE WORK', 0, -533); g.fillStyle = '#8ff0cf'; g.font = '600 19px Geologica, sans-serif'; g.fillText('After an idea of Aristotle', 0, -512); g.translate(0, -137);
+  }
   L('#8fa3dd', 5, [-30, -470], [-30, -488]); L('#8fa3dd', 5, [30, -470], [30, -488]); glow(0, -546, 170, '31,213,157', .55); O('#071034', 0, -546, 60); if (town.logo) { g.save(); g.translate(-60, -606); g.scale(120 / 199, 120 / 199); g.fillStyle = '#1fd59d'; g.fill(town.logo, 'evenodd'); g.restore(); }
+  if (sign) g.translate(0, 137);
 }
 // ---------- The neighbours, in the order of the list of clients ----------
 const win = (x, y, w, h, n, m, k, c = '255,217,138') => { const r = seed(k); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const e = r(), f = r(); R(e < .3 ? 'rgba(6,14,60,.65)' : `rgba(${c},${.55 + .4 * sin(t * .5 + f * 9)})`, x + i * w / n + w / n * .2, y + j * h / m + h / m * .2, w / n * .6, h / m * .6, 1.5); } };
@@ -104,7 +110,7 @@ function label(m, x, y, text, on, o, font, free) {
 }
 function camera(v, o) {
   const b = o.box, f = (w, h, x, y) => { const k = min(b.w / w, b.h / h); return { k, x: b.x + b.w / 2 - x * k, y: b.y + b.h / 2 - y * k }; };
-  if (v === 0) return f(720, o.small ? 640 : 660, 0, -290);
+  if (v === 0) return f(720, 800, 0, -352);
   if (v === 1) return o.small ? f(860, 700, 0, -1300) : f(1000, 640, 20, -1300);
   const k = o.small ? min(b.h / 560, .62) : min(max(o.W / 2700, .42), (o.H - 96 - b.y - 330) / 560 + .14, .8), c = o.active >= 0 ? homes[o.active].x : o.drift; street.c = mix(street.c ?? 0, c, .06);
   return { k, x: o.W / 2 - street.c * k + (o.small ? 0 : o.W * .1), y: o.small ? b.y + b.h - 70 : o.H - 96 };
@@ -121,9 +127,9 @@ return {
     if (from && m < 1) { const k = from.k * pow(c.k / from.k, m), fx = (o.W / 2 - from.x) / from.k, fy = (o.H / 2 - from.y) / from.k, cx = (o.W / 2 - c.x) / c.k, cy = (o.H / 2 - c.y) / c.k; cam = { k, x: o.W / 2 - mix(fx, cx, m) * k, y: o.H / 2 - mix(fy, cy, m) * k }; } else { cam = c; from = null; }
     const x0 = -cam.x / cam.k, x1 = (o.W - cam.x) / cam.k, y0 = -cam.y / cam.k, y1 = (o.H - cam.y) / cam.k;
     g.save(); g.translate(cam.x, cam.y); g.scale(cam.k, cam.k); g.lineCap = 'round'; g.lineJoin = 'round';
-    sky(view === 1 ? o.active : -1, x0, x1, y0, y1, !o.small); if (y1 > -700) { street(x0, x1); house(view === 0 ? o.active : null); } g.restore();
+    sky(view === 1 ? o.active : -1, x0, x1, y0, y1, !o.small); if (y1 > -700) { street(x0, x1); house(view === 0 ? o.active : null, true); } g.restore();
     if (m > .85) { g.globalAlpha = sm((m - .85) / .15);
-      o.words.forEach((w, i) => { const on = i === o.active; if (view === 0 && (on || !o.small && cam.k * 213 > 185)) { const q = rooms[i]; label(cam, q.x + q.w / 2, q.y - 4, w, on, o, o.font); } if (view === 1) label(cam, stars[i][0], stars[i][1] + (o.small ? 78 : 58), w, on, o, o.font); if (view === 2) { const h = homes[i], X = cam.x + h.x * cam.k; if (o.small ? on : X > -160 && X < o.W + 160) label(cam, h.x, (o.small ? 40 : rows[i] ? 72 : 32) / cam.k, w, on, o, o.font, !o.small); } }); g.globalAlpha = 1; }
+      o.words.forEach((w, i) => { const on = i === o.active; if (view === 0 && (on || !o.small && cam.k * 213 > 163)) { const q = rooms[i]; label(cam, q.x + q.w / 2, q.y - 4, w, on, cam.k * 213 < 195 ? { ...o, small: true } : o, o.font); } if (view === 1) label(cam, stars[i][0], stars[i][1] + (o.small ? 78 : 58), w, on, o, o.font); if (view === 2) { const h = homes[i], X = cam.x + h.x * cam.k; if (o.small ? on : X > -160 && X < o.W + 160) label(cam, h.x, (o.small ? 40 : rows[i] ? 72 : 32) / cam.k, w, on, o, o.font, !o.small); } }); g.globalAlpha = 1; }
   },
   // Which room, star or building is at this point of the screen?
   hit(px, py) {
