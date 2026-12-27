@@ -21,6 +21,7 @@ It appears by itself on the English and the Greek page, newest first. To replace
 | Planet on the home page and scenes of the services | `assets/world.js` |
 | House and town of "About us" | `assets/town.js` |
 | Balance sheets page | `assets/sheets.js` |
+| Still pictures on slow computers | `assets/calm.js` |
 | Pictures of the service cards, videos of "Why choose us" | `films/` |
 
 The scenes were made for ESB 4.0 and use no stock footage.

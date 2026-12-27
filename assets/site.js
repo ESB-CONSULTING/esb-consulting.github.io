@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id), all = q => [...document.querySelect
 for (const f of films) f.name = $(f.id).dataset.title;
 all('.page h1').forEach(h => { const w = h.textContent.split(' '); h.setAttribute('aria-label', h.textContent); h.innerHTML = w.map((x, n) => `<span aria-hidden="true"><b style="--n:${n}">${x}</b></span>`).join(' '); });
 
-const still = matchMedia('(prefers-reduced-motion: reduce)');
+const still = calm;   // assets/calm.js
 const { sin, cos, PI, min, max, floor, hypot, pow, abs } = Math, mix = (a, b, m) => a + (b - a) * m;
 const sm = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };
 
@@ -32,7 +32,7 @@ let g = cv.getContext('2d');
 const logo = new Path2D(document.querySelector('.mark path').getAttribute('d'));
 const dust = Array.from({ length: 110 }, () => [Math.random(), Math.random(), Math.random()]), waves = [];
 const pages = all('.page'), arts = {}, btn = $('hold');
-let W, H, L, small, Rend, slow = 0, pace = 16, seen = 0, last = 0, mx = 0, my = 0, tx = 0, ty = 0, born = 0, since = 0;
+let W, H, L, small, Rend, slow = 0, last = 0, mx = 0, my = 0, tx = 0, ty = 0, born = 0, since = 0;
 let room = 0, ground = 0, under = null, page = '', go = null, bend = null, look = null;   // go: page change under way. bend: beams changing shape.
 const filmOf = id => films.findIndex(f => f.id === id), key = id => id;
 function size() {
@@ -240,7 +240,7 @@ names.forEach((a, n) => {
 });
 let moved = 0;
 homePage.addEventListener('pointerdown', e => { moved = 0; if (e.target.closest('.btn')) return; spun = e.clientX; speed = 0; homePage.classList.add('held'); });
-addEventListener('pointermove', e => { if (spun === null) return; const d = e.clientX - spun; spun = e.clientX; moved += abs(d); speed = mix(speed, d * 60, .35); world.push(d); if (still.matches) draw(4000); });
+addEventListener('pointermove', e => { if (spun === null) return; const d = e.clientX - spun; spun = e.clientX; moved += abs(d); speed = mix(speed, d * 60, .35); world.push(d); if (still.matches) redraw(); });
 const drop = () => { if (spun === null) return; spun = null; world.fling(speed); homePage.classList.remove('held'); };
 addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 // ---------- Why choose us ----------
@@ -257,6 +257,8 @@ function reel(on) {
     v.play().catch(() => {});
   }
 }
+let asked = 0;
+function redraw() { if (!asked) asked = requestAnimationFrame(() => { asked = 0; draw(4000); }); }
 // ---------- About us: the town ----------
 const sets = JSON.parse($('globe-words').textContent), tabs = all('#tabs button'), about = $('about');
 let view = 0, active = 0, wait = 0, pull = 0, held = null;
@@ -266,7 +268,7 @@ const move = d => { const o = order(); active = o[(o.indexOf(active) + d + o.len
 function tell(n) {
   view = n; pull = 0; active = n === 2 ? 0 : 0; wait = performance.now() + 1800;
   tabs.forEach((b, k) => b.setAttribute('aria-pressed', k === n)); $('told').textContent = sets[n][0]; $('heard').innerHTML = sets[n][1].map(w => `<li>${w}</li>`).join('');
-  if (still.matches && page) draw(4000);
+  if (still.matches && page) redraw();
 }
 tabs.forEach((b, n) => { b.onclick = () => tell(n); });
 const townTop = () => stacked ? $('about').querySelector('.back').getBoundingClientRect().top : 0;
@@ -296,13 +298,17 @@ $('want').addEventListener('click', e => {
 let beat = false;
 function loop(ms) {
   // On a slower device, draw less so that everything stays smooth.
-  if (last && ms - last < 200) { pace = mix(pace, ms - last, .04); if (++seen > 80 && pace > 25 && slow < 2) { slow++; seen = 0; pace = 16; size(); } }
+  const pace = calm.pace(ms); if (still.matches) return;
+  if (pace > 25 && slow < 2) { slow++; size(); }
   last = ms;
   // A phone that cannot keep up draws every second frame, evenly, instead of a coarser picture.
   beat = !beat; if (!(small && slow && beat)) draw(ms); if (!still.matches) requestAnimationFrame(loop);
 }
 const fit = () => { size(); if (still.matches) draw(4000); };
-addEventListener('resize', fit); addEventListener('scroll', () => { if (still.matches) draw(4000); }, { passive: true });
-still.addEventListener('change', () => { if (!still.matches) requestAnimationFrame(loop); });
+addEventListener('resize', fit); addEventListener('scroll', () => { if (still.matches) redraw(); }, { passive: true });
+still.addEventListener('change', () => {
+  if (!still.matches) return requestAnimationFrame(loop);
+  if (go) { go = null; $(page).classList.add('in'); } filming = false; reel(false); hold = 0; draw(4000);
+});
 tell(0); open(location.hash.slice(1) || 'home', true); document.fonts?.ready.then(() => { fit(); if (stacked && page !== 'home') $(page).scrollIntoView(); }); requestAnimationFrame(loop);
 }

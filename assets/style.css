@@ -37,6 +37,7 @@ html:not(.stack) #stops,html:not(.stack) .more{display:none!important}
 .page.in h1 b{transform:none;transition:transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--n)*55ms)}
 .up{opacity:0;transform:translateY(24px)}.page.in .up{opacity:1;transform:none;transition:opacity .7s .35s,transform .7s .35s}
 @media(max-width:800px){.page{padding:96px 20px 28px}}
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 header{position:fixed;z-index:5;inset:0 0 auto;display:flex;align-items:center;padding:18px var(--gut);background:linear-gradient(#01020ce6,#01020c00)}
 .mark{display:flex;align-items:center;gap:12px;margin-right:auto;text-decoration:none;font-weight:600;font-size:20px;text-shadow:0 0 10px var(--ink);z-index:2}
