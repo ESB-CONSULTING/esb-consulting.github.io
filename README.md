@@ -18,7 +18,9 @@ It appears by itself on the English and the Greek page, newest first. To replace
 | Greek text | `el/index.html` |
 | Colours and layout | `assets/style.css` |
 | Light beams and page changes | `assets/site.js` |
-| Scenes of the services | `films/` (a video, a first picture and a small picture for each) |
+| Planet on the home page and scenes of the services | `assets/world.js` |
+| House and town of "About us" | `assets/town.js` |
+| Pictures of the service cards, videos of "Why choose us" | `films/` |
 
 The scenes were made for ESB 4.0 and use no stock footage.
 

@@ -109,7 +109,8 @@ function camera(v, o) {
 const rows = []; homes.map((h, i) => i).sort((a, b) => homes[a].x - homes[b].x).forEach((i, k) => { rows[i] = k % 2; });
 let cam = null, from = null, last = 0, view = 0, at = 0;
 return {
-  homes, stars, rooms, logo: null,
+  homes, stars, rooms, logo: null, house, begin(ctx, time) { g = ctx; t = time; },
+  kit: { R, O, L, P, grad, glow, person, plant, tree, post, homes, win, flag, seed, sm, mix, logo: () => town.logo },
   draw(ctx, o) {
     g = ctx; const now = performance.now(); t = o.t;
     if (o.view !== view) { from = cam; view = o.view; at = now; if (view === 2) street.c = 0; }

@@ -1,13 +1,6 @@
 {
-// ---------- Services. To use a real video, put its file name in "video", e.g. 'films/esg.mp4'. ----------
-const films = [
-  { id: 'esg', video: 'films/esg.mp4', focus: 0.66 },
-  { id: 'policy', video: 'films/policy.mp4', focus: 0.63 },
-  { id: 'business', video: 'films/business.mp4', focus: 0.72 },
-  { id: 'communication', video: 'films/communication.mp4', focus: 0.66 },
-  { id: 'regulation', video: 'films/regulation.mp4', focus: 0.53 },
-  { id: 'events', video: 'films/events.mp4', focus: 0.62 }
-];
+// ---------- Services. Their drawings are in assets/world.js. ----------
+const films = ['esg', 'policy', 'business', 'communication', 'regulation', 'events'].map(id => ({ id }));
 const root = document.documentElement.dataset.root;
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
 for (const f of films) f.name = $(f.id).dataset.title;
@@ -16,62 +9,52 @@ all('.page h1').forEach(h => { const w = h.textContent.split(' '); h.setAttribut
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const { sin, cos, PI, min, max, floor, hypot, pow, abs } = Math, mix = (a, b, m) => a + (b - a) * m;
 const sm = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };
-for (const f of films) {
-  f.img = new Image(); f.img.onload = () => { f.pic ||= f.img; if (still.matches) draw(4000); }; f.img.src = `${root}films/${f.id}.jpg`;
-}
-
-// A video loads only when its page opens or its dot is touched. Until it plays, the picture shows.
-function play(f) {
-  if (!f.video || still.matches) return;
-  if (!f.clip) { const v = f.clip = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: root + f.video }); v.addEventListener('playing', () => { f.pic = v; }); }
-  f.clip.play().catch(() => {});
-}
 
 // ---------- The beams: the same lines, a new shape for every page ----------
 let hold = 0, pressed = false;
 // u = which line, v = position along it (both -1..1), t = time. wide: spans the whole screen, else it fits the page's .art box.
 const env = [[-1, -.62], [0, .14], [1, -.62], [1, .62], [-1, .62], [-1, -.62], [1, -.62]];
 const shape = {
-  home: { wide: 1, a: .7, s: .4, c: [60, 105, 255], f: (u, v, t) => [v * 1.15, sin(v * 2.6 + t * .3) * .42 + u * .55 * sin(v * 2.1 - t * .24 + .7)] },
-  services: { wide: 1, a: .8, s: .7, c: [31, 213, 157], f: (u, v, t) => [v * 1.15, -.5 + sin(v * 3.4 - t * .35) * .3 + u * .34 * sin(v * 2.4 + t * .22)] },
-  esg: { c: [90, 255, 190], f: (u, v, t) => { const e = max(0, -.55 - v), s = max(0, v - .45); return [u * .42 + e * -2.1 + u * s * s * 4.2 + .02 * sin(v * 9 - t * 2 + u * 17), v * 1.05 + e * .85 - s * s * .5 * (1 + sin(u * 23)) * .8]; } },
-  policy: { c: [90, 150, 255], f: (u, v, t) => { const k = 1 - sm((v + 1) / 1.25); return [v * 1.1, u * (.035 + .95 * k) + .07 * k * sin(v * 5 + u * 8 + t * .6)]; } },
-  business: { c: [120, 255, 250], f: (u, v, t) => { const q = (v + 1) / 2; return [v * 1.05, .78 - pow(q, 2.3) * 1.6 * (.35 + .65 * (u + 1) / 2) + .025 * sin(q * 9 - t + u * 5)]; } },
-  communication: { c: [80, 170, 255], f: (u, v, t) => { const r = .1 + .92 * (u + 1) / 2 + .02 * sin(t * 1.6 - u * 9); return [r * cos(v * PI), r * sin(v * PI)]; } },
-  regulation: { c: [31, 240, 175], f: (u, v, t) => { const k = (1 - sm((v + .75) / 1.1)) * (1 - hold); return [v * 1.1 + k * .22 * cos(v * 8 + u * 11 + t * .4), u * .72 + k * .5 * sin(v * 7 + u * 9 + t * .5)]; } },
-  events: { c: [140, 160, 255], f: (u, v, t) => { const a = u * PI + t * .08, b = a + 2.25, q = (v + 1) / 2, p = 1 - q; return [(p * p * cos(a) + q * q * cos(b)) * 1.05, (p * p * sin(a) + q * q * sin(b)) * .8]; } },
+  home: { a: .85, s: .7, c: [110, 220, 255], f: (u, v, t) => { const a = PI * (1.5 + v * .56), k = 1.5 + .06 * sin(a * 3 - t * .4) + u * .2 * sin(a * 2.1 + t * .25); return [k * cos(a), k * sin(a)]; } },
+  services: { wide: 1, a: .6, s: .7, c: [255, 190, 220], f: (u, v, t) => [v * 1.15, -.5 + sin(v * 3.4 - t * .35) * .3 + u * .34 * sin(v * 2.4 + t * .22)] },
+  esg: { a: .6, c: [200, 255, 225], f: (u, v, t) => [v * 3.2, -.62 + .2 * sin(v * 4 - t * .5) + u * .3 * sin(v * 3.1 + t * .25)] },
+  policy: { a: .5, c: [255, 225, 200], f: (u, v, t) => { const a = PI * (1.5 + u * .52), k = .3 + (v + 1) * 1.15; return [k * cos(a) * 1.15, -.5 + k * sin(a) * .9 + .03 * sin(k * 5 - t * 1.4 + u * 4)]; } },
+  business: { a: .7, c: [220, 250, 255], f: (u, v, t) => { const q = (v + 1) / 2; return [-1.9 + q * 3.7, .9 - pow(q, 2.1) * 3.3 * (.45 + .55 * (u + 1) / 2) + .03 * sin(q * 9 - t + u * 5)]; } },
+  communication: { a: .6, c: [255, 215, 225], f: (u, v, t) => { const k = .15 + 1.7 * (u + 1) / 2 + .03 * sin(t * 1.6 - u * 9); return [.73 + k * cos(v * PI), -1.03 + k * sin(v * PI)]; } },
+  regulation: { a: .5, c: [255, 245, 205], f: (u, v, t) => { const k = (1 - sm((v + .55) / 1.1)) * (1 - hold); return [-.35 + v * 2 + k * .3 * cos(v * 8 + u * 11 + t * .4), -.55 + u * .5 + k * .6 * sin(v * 7 + u * 9 + t * .5)]; } },
+  events: { a: .7, c: [255, 170, 230], f: (u, v, t) => { const a = u * PI + t * .08, b = a + 2.25, q = (v + 1) / 2, p = 1 - q; return [(p * p * cos(a) + q * q * cos(b)) * 2.1, -.5 + (p * p * sin(a) + q * q * sin(b)) * 1.35]; } },
   why: { wide: 1, a: .8, s: .6, c: [31, 213, 157], f: (u, v, t) => [v * 1.15, sin(v * 3 - t * .3) * .3 + u * .4 * sin(v * 2.2 + t * .2)] },
   about: { wide: 1, a: .55, s: .5, c: [70, 110, 255], f: (u, v, t) => [v * 1.15, -.62 + sin(v * 2.8 + t * .22) * .16 + u * .24 * sin(v * 2 - t * .18 + .6)] },
   contact: { c: [31, 213, 175], f: (u, v, t) => { const d = (v + 1) * 3, i = min(5, floor(d + 1e-6)), q = d - i, k = .74 + .26 * (u + 1) / 2; return [mix(env[i][0], env[i + 1][0], q) * k + .02 * sin(t + u * 3), mix(env[i][1], env[i + 1][1], q) * k + .035 * sin(t * .9 + v * 3)]; } }
 };
 const cv = $('view'), g = cv.getContext('2d'), P = 72;
-const dots = [[105, 29.5], [101, 82.5], [31, 104.5], [67.5, 146.5], [130.5, 163.5], [172, 102.5]];
 const logo = new Path2D(document.querySelector('.mark path').getAttribute('d'));
 const dust = Array.from({ length: 110 }, () => [Math.random(), Math.random(), Math.random()]), waves = [];
 const pages = all('.page'), arts = {}, btn = $('hold');
-let W, H, L, small, Rend, G, slow = 0, pace = 16, seen = 0, last = 0, mx = 0, my = 0, tx = 0, ty = 0, born = 0, since = 0;
-let under = null, page = '', go = null, bend = null, look = null;   // go: page change under way. bend: beams changing shape.
+let W, H, L, small, Rend, slow = 0, pace = 16, seen = 0, last = 0, mx = 0, my = 0, tx = 0, ty = 0, born = 0, since = 0;
+let room = 0, under = null, page = '', go = null, bend = null, look = null;   // go: page change under way. bend: beams changing shape.
 const filmOf = id => films.findIndex(f => f.id === id), key = id => id;
 function size() {
   const d = min(slow ? 1 : 2, devicePixelRatio || 1);
   W = cv.clientWidth; H = cv.clientHeight; small = W <= 800; L = floor((small ? 30 : 44) * (slow > 1 ? .6 : 1)); Rend = hypot(W, H) * .56;
   cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   for (const p of pages) { const a = p.querySelector('.art'); if (!a) continue; const r = a.getBoundingClientRect(), y = p.id === page ? scrollY : 0; arts[p.id] = [r.left + r.width / 2, r.top + y + r.height / 2, min(r.width / 2 / (small ? 1.02 : 1.08), r.height / 2 / (p.id === 'about' ? 1.04 : 1.06))]; }
-  const r = $('globe').getBoundingClientRect(); G = { x: r.left, y: r.top + (page === 'home' ? scrollY : 0), k: r.width / 199 };
-  arts.home = arts.services = [W / 2, H / 2, 1];
+  arts.home = arts.services = [W / 2, H / 2, 1]; room = $('home').querySelector('.room').offsetTop;
 }
 function place(k, u, v, t) {
   const s = shape[k], p = s.f(u, v, t);
   if (s.wide) return [W * (.5 + p[0] * .5), H * (.5 + p[1] * .46)];
+  if (k === 'home') { const c = world.frame(); return [c[0] + p[0] * c[2], c[1] + p[1] * c[2]]; }
+  if (filmOf(k) >= 0) { const b = world.base(options(k, t)), z = b[2] * 268; return [b[0] + p[0] * z, b[1] + (p[1] - .98) * z]; }
   const id = k, a = arts[id];
   return [a[0] + p[0] * a[2], a[1] + p[1] * a[2] - (id === page ? scrollY : 0)];
 }
-function film(f, x, y, r, zoom) {
-  const q = f.pic; if (!q) { g.fillStyle = '#07123a'; g.fillRect(0, 0, W, H); return; }
-  const iw = q.videoWidth || q.width, ih = q.videoHeight || q.height, k = max(W / iw, H / ih), s = min(1, 2.04 * r / min(iw * k, ih * k)), w = iw * k * s * zoom, h = ih * k * s * zoom;
-  let X = x - w / 2, Y = y - h / 2;
-  if (s === 1) { X = min(0, max(W - w, W / 2 - w * f.focus - tx * 14)); Y = min(0, max(H - h, H / 2 - h / 2 - ty * 14)); if (r < Rend) X = mix(min(x - r, X), X, sm((r / Rend - .3) / .7)); }
-  g.drawImage(q, X, Y, w, h);
+const options = (id, t) => { const a = arts[id]; return { W, H, small, t, tx, art: [a[0], a[1] - (id === page ? scrollY : 0), a[2]] }; };
+const film = (f, t, layer) => world.service(g, f.id, options(f.id, t), layer);
+function globe(t, beam) {
+  world.planet(g, { W, H, small, t, floor: room, scroll: page === 'home' ? scrollY : 0, beams: beam, held: spun !== null, over: look !== null, look: look === null ? null : films[look].id, still: still.matches });
+  const b = small ? g.createLinearGradient(0, 0, 0, H * .62) : g.createLinearGradient(0, H * .4, W * .56, H * .3); b.addColorStop(0, 'rgba(10,18,84,.62)'); b.addColorStop(small ? .7 : .55, 'rgba(10,18,84,.4)'); b.addColorStop(1, 'rgba(10,18,84,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
+  names.forEach((a, n) => { const [x, y, o] = world.spot(films[n].id, W, small), w = a.offsetWidth / 2, X = max(w + 8, min(W - w - 8, x)); a.style.transform = `translate(${X - w}px,${y - 20 + scrollY}px)`; a.style.opacity = go ? 0 : o; a.classList.toggle('near', o > .5 && !go); });
 }
 function night(c, t) {
   const b = g.createRadialGradient(W * .6, H * .5, 0, W * .6, H * .5, max(W, H) * .75);
@@ -79,29 +62,17 @@ function night(c, t) {
   g.fillStyle = b; g.fillRect(0, 0, W, H);
   for (const [a, o, z] of dust) { g.fillStyle = `rgba(190,215,255,${(.15 + .5 * z) * (.6 + .4 * sin(t * 1.5 + a * 40))})`; g.fillRect(a * W + tx * z * 18, (((o * H - scrollY * z * .3) % H) + H) % H + ty * z * 18, .8 + z * 1.4, .8 + z * 1.4); }
 }
+const backdrop = (id, t) => id === 'services' || id === 'contact' ? world.sky(g, id, W, H, t) : night(shape[id].c, t);
 function shade(a) {
-  g.fillStyle = `rgba(3,8,44,${.34 * a})`; g.fillRect(0, 0, W, H);
+  g.fillStyle = `rgba(3,8,44,${.05 * a})`; g.fillRect(0, 0, W, H);
   const b = small ? g.createLinearGradient(0, H * .3, 0, H * .8) : g.createLinearGradient(0, H * .3, W * .58, 0);
-  b.addColorStop(small ? 1 : 0, `rgba(1,2,12,${.84 * a})`); b.addColorStop(small ? 0 : 1, 'rgba(1,2,12,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
-}
-// The logo with a film in every dot. z zooms towards dot n.
-function ball(n, e, t) {
-  const d = dots[n], z = pow(Rend / (10.5 * G.k), e), r = 10.5 * G.k * z, near = sm(r / (min(W, H) * .5)), s = G.k * z, top = G.y - (page === 'home' ? scrollY : 0);
-  const px = mix(G.x + d[0] * G.k, W / 2, near), py = mix(top + d[1] * G.k, H / 2, near), glow = (1 - e) * .5, cx = px + (99 - d[0]) * s, cy = py + (99 - d[1]) * s;
-  if (glow > .02) { const b = g.createRadialGradient(cx, cy, 80 * s, cx, cy, 135 * s); b.addColorStop(0, `rgba(31,213,157,${glow})`); b.addColorStop(1, 'rgba(31,213,157,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H); }
-  g.save(); g.translate(px - d[0] * s, py - d[1] * s); g.scale(s, s); g.fillStyle = '#01020c'; g.beginPath(); g.arc(99, 99, 97, 0, 7); g.fill(); g.fillStyle = '#1fd59d'; g.fill(logo, 'evenodd'); g.restore();
-  for (const k of [0, 1, 2, 3, 4, 5].filter(k => k !== n).concat(n)) {
-    const X = px + (dots[k][0] - d[0]) * s, Y = py + (dots[k][1] - d[1]) * s, on = look === k && !e, R = r * (on ? 1.28 : 1 + .04 * sin(t * 2.4 + k) * (1 - e));
-    if (X < -R || X > W + R || Y < -R || Y > H + R) continue;
-    g.save(); g.beginPath(); g.arc(X, Y, R, 0, 7); g.clip(); film(films[k], X, Y, R, 1); g.restore();
-    g.strokeStyle = '#fff'; g.lineWidth = max(1.5, min(4, R * .07)); g.beginPath(); g.arc(X, Y, R, 0, 7); g.stroke();
-  }
-  return [px, py, r];
+  b.addColorStop(small ? 1 : 0, `rgba(4,8,44,${.74 * a})`); b.addColorStop(small ? 0 : 1, 'rgba(4,8,44,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
 }
 function scene(id, t, age) {
-  const n = filmOf(id);
-  if (n >= 0) { film(films[n], W / 2, H / 2, Rend, 1 + .09 * sm(age / 14)); shade(sm(age / .8)); return; }
-  night(shape[key(id)].c, t); if (id === 'home') ball(0, 0, t); if (id === 'about') { if (!go && under) under(); paintTown(t); }
+  const n = filmOf(id), beam = go ? null : under;
+  if (n >= 0) { film(films[n], t, 0); if (beam) beam(); film(films[n], t, 1); shade(sm(age / .8)); return; }
+  if (id === 'home') return globe(t, beam);
+  backdrop(id, t); if (id === 'about') { if (beam) beam(); paintTown(t); }
 }
 // ---------- One frame ----------
 function draw(ms) {
@@ -115,13 +86,12 @@ function draw(ms) {
   let ring = null, A = key(page), B = null, m = 0;
   if (go) {
     const x = min(1, (ms - go.at) / go.ms), n = filmOf(go.to), e = sm(x);
-    if (go.from === 'home' && n >= 0) { night(shape.home.c, t); ring = ball(n, e, t); }
-    else {
-      scene(go.from, t, 9); const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x, W / 2, near), py = mix(go.y, H / 2, near);
-      g.save(); g.beginPath(); g.arc(px, py, r, 0, 7); g.clip();
-      if (n >= 0) film(films[n], px, py, r, 1); else { night(shape[key(go.to)].c, t); if (go.to === 'home') ball(0, 0, t); if (go.to === 'about') paintTown(t); }
-      g.restore(); ring = [px, py, max(r, min(W, H) * .06)];
-    }
+const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x, W / 2, near), py = mix(go.y, H / 2, near), z = go.from === 'home' && n >= 0 ? 1 + e * e * 1.8 : 1;
+    // Leaving the planet for a service flies towards its place.
+    g.save(); g.translate(go.x, go.y); g.scale(z, z); g.translate(-go.x, -go.y); scene(go.from, t, 9); g.restore();
+    g.save(); g.beginPath(); g.arc(px, py, r, 0, 7); g.clip();
+    if (n >= 0) { film(films[n], t, 0); film(films[n], t, 1); } else if (go.to === 'home') globe(t); else { backdrop(go.to, t); if (go.to === 'about') paintTown(t); }
+    g.restore(); ring = [px, py, max(r, min(W, H) * .06)];
     ring[2] *= 1.05; A = go.look; B = key(go.to);
     if (x < .7) { m = sm(x / .35); B = null; } else { A = B; B = null; m = 1 - sm((x - .7) / .3) * .0; }
     if (x >= 1) { go = null; since = ms; bend = { ring, at: ms, ms: 800 }; }
@@ -130,9 +100,9 @@ function draw(ms) {
   }
   if (go) beams(A, B, m, ring, t, ms);
   else {
-    // On "About us" the beams fly behind the town, elsewhere in front.
+    // Behind the drawings, but in front on the plain pages.
     under = () => beams(A, B, m, ring, t, ms); scene(page, t, still.matches ? 9 : (ms - since) / 1000);
-    if (page !== 'about') under();
+    if (page !== 'about' && page !== 'home' && filmOf(page) < 0) under();
   }
 }
 function beams(A, B, m, ring, t, ms) {
@@ -168,7 +138,7 @@ function open(id, first) {
   $('sheet').classList.remove('show'); $('burger').setAttribute('aria-expanded', false); $('burger').textContent = $('burger').dataset.open;
   for (const p of pages) p.classList.remove('in', 'on');
   page = id; $(id).classList.add('on'); scrollTo(0, 0); size();
-  if (!quick) { const a = arts[from] || [W / 2, H / 2]; go = { from, to: id, look: before, at: now, ms: from === 'home' && filmOf(id) >= 0 ? 1700 : 1250, x: tapX ?? a[0], y: tapY ?? a[1] }; bend = null; }
+  if (!quick) { const a = arts[from] || [W / 2, H / 2]; go = { from, to: id, look: before, at: now, ms: from === 'home' && filmOf(id) >= 0 ? 1500 : 1250, x: tapX ?? a[0], y: tapY ?? a[1] }; bend = null; }
   else since = now;
   tapX = tapY = null;
   const reveal = () => { if (page === id) { $(id).classList.add('in'); if (!first) $(id).querySelector('h1').focus({ preventScroll: true }); } };
@@ -177,7 +147,6 @@ function open(id, first) {
   document.title = id === 'home' ? homeTitle : $(id).dataset.title + ' – ESB 4.0';
   const n = filmOf(id), tab = n >= 0 ? 'services' : id;
   all('.bar>a,.drop>a,#sheet>a').forEach(a => a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  films.forEach((f, k) => { if (k === n) play(f); else if (f.clip) setTimeout(() => { if (page !== f.id) f.clip.pause(); }, 1800); });
   reel(id === 'why'); if (id === 'about') wait = now + 3200;
   if (still.matches) requestAnimationFrame(() => draw(4000));
 }
@@ -195,7 +164,20 @@ addEventListener('pointerdown', e => { waves.push({ x: e.clientX, y: e.clientY, 
 const press = on => e => { if (e.key && e.key !== ' ' && e.key !== 'Enter') return; if (e.key) e.preventDefault(); pressed = on; if (still.matches && on) { hold = .99; draw(4000); } };
 btn.addEventListener('pointerdown', press(true)); btn.addEventListener('keydown', press(true)); btn.addEventListener('keyup', press(false)); btn.addEventListener('contextmenu', e => e.preventDefault());
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { pressed = false; });
-all('#globe a').forEach((a, n) => { for (const k of ['pointerenter', 'focus']) a.addEventListener(k, () => { look = n; play(films[n]); $('tip').textContent = films[n].name; }); for (const k of ['pointerleave', 'blur']) a.addEventListener(k, () => { look = null; }); });
+// ---------- Home: the planet ----------
+const names = all('#globe a'), homePage = $('home');
+let spun = null, speed = 0;
+names.forEach((a, n) => {
+  a.draggable = false;
+  a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') look = n; }); a.addEventListener('pointerleave', () => { look = null; });
+  a.addEventListener('focus', () => { if (a.matches(':focus-visible')) { look = n; world.aim(films[n].id); if (still.matches) draw(4000); } }); a.addEventListener('blur', () => { look = null; });
+  a.addEventListener('click', e => { if (abs(moved) > 8) { e.preventDefault(); e.stopPropagation(); } });
+});
+let moved = 0;
+homePage.addEventListener('pointerdown', e => { moved = 0; if (e.target.closest('.btn')) return; spun = e.clientX; speed = 0; homePage.classList.add('held'); });
+addEventListener('pointermove', e => { if (spun === null) return; const d = e.clientX - spun; spun = e.clientX; moved += abs(d); speed = mix(speed, d * 60, .35); world.push(d); if (still.matches) draw(4000); });
+const drop = () => { if (spun === null) return; spun = null; world.fling(speed); homePage.classList.remove('held'); };
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 // ---------- Why choose us ----------
 const acts = all('.act');
 acts.forEach(a => {
