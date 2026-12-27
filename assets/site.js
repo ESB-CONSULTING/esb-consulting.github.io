@@ -111,7 +111,7 @@ const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x
 const front = id => id !== 'about' && id !== 'home' && filmOf(id) < 0;
 function beams(A, B, m, ring, t, ms) {
   const a0 = shape[A], b0 = B && shape[B], c = (b0 ? a0.c.map((a, j) => mix(a, b0.c[j], m)) : ring ? a0.c.map(a => mix(a, 170, m * .4)) : a0.c).map(floor);
-  const al = mix(a0.a || 1, b0 ? b0.a || 1 : 1, m), sp = mix(a0.s || 1, b0 ? b0.s || 1 : 1, m), lens = still.matches ? 1 : sm((ms - born) / 2400);
+  const al = mix(a0.a || 1, b0 ? b0.a || 1 : 1, m), sp = mix(a0.s || 1, b0 ? b0.s || 1 : 1, m), lens = still.matches || small ? 1 : sm((ms - born) / 2400);
   if (small && A === 'contact') c.splice(0, 3, 175, 255, 246);
   if (!small) g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round';
   for (let n = 0; n < L; n++) {
@@ -143,7 +143,7 @@ const sheets = route.map((id, n) => { const c = document.createElement('canvas')
 let stacked = false, turn = 0, filming = false, backTo = null;
 const inFlow = id => flow.matches && route.includes(id);
 function stack(on) {
-  if (stacked === on) return; stacked = on; document.documentElement.classList.toggle('stack', on);
+  stacked = on; document.documentElement.classList.toggle('stack', on);
   for (const s of sheets) { s.el.classList.toggle('on', on); s.el.classList.toggle('in', on); s.new = 1; }
 }
 function sizeStack(d) {
@@ -198,7 +198,7 @@ function open(id, first) {
   if (id === page && !first && alone === solo) { if (stacked) $(id).scrollIntoView(); return; }
   const from = page, now = performance.now(), was = stacked, y = scrollY; closeSheet(); go = null; solo = alone; document.documentElement.classList.toggle('solo', alone);
   if (inFlow(id) && !alone) {
-    if (from) pages.forEach(p => p.classList.remove('in', 'on'));
+    if (!was) pages.forEach(p => p.classList.remove('in', 'on'));   // never while the long page is already showing
     stack(true); page = id; size(); scrollTo(0, backTo && backTo.id === id ? backTo.y : id === 'home' ? 0 : $(id).offsetTop); backTo = null; mark(id);
     if (still.matches) requestAnimationFrame(() => draw(4000)); return;
   }

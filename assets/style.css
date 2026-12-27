@@ -117,7 +117,7 @@ header{position:fixed;z-index:5;inset:0 0 auto;display:flex;align-items:center;p
 }
 /* About us: the town is painted by assets/town.js behind the text. */
 #about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:20px 40px;align-items:start;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#about h1{font-size:clamp(44px,4.7vw,84px)}#about .intro{padding-top:3svh;position:relative;z-index:1}#about .intro::before{content:"";position:absolute;z-index:-1;inset:-120px -90px -60px calc(var(--gut)*-1);background:radial-gradient(closest-side,#01020cb3,#01020c00);pointer-events:none}#about .lead{max-width:25em}
+#about h1{font-size:clamp(44px,4.7vw,84px)}#about .intro{padding-top:3svh;position:relative;z-index:1}#about .intro::before{opacity:0;transition:opacity .6s;content:"";position:absolute;z-index:-1;inset:-120px -90px -60px calc(var(--gut)*-1);background:radial-gradient(closest-side,#01020cb3,#01020c00);pointer-events:none}#about .lead{max-width:25em}
 #about .art{height:calc(100svh - 160px);min-height:420px}
 .heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0}
 .tabs{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
@@ -142,3 +142,4 @@ a.paper span{align-self:flex-start;padding:7px 12px;border-radius:18px;backgroun
 .soon{width:230px}.soon b{font-size:44px}.soon span{color:#46538a;font-weight:500}
 @media(hover:hover){a.paper:hover{transform:translateY(-8px) rotate(-1.5deg)}}
 @media(max-width:800px){.sheets main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:76px 20px 0;gap:0}.sheets .art{order:-1;height:min(36svh,300px)}.sheets .say{align-self:start;padding:24px 0 34px}.sheets h1{font-size:54px}#years{gap:14px;margin:22px 0 26px}#years li{width:calc(50% - 7px)}.paper{width:100%;min-height:186px}#years .soon{width:100%;min-height:168px;padding-top:80px}.sheets header{padding-top:10px;padding-bottom:10px;background:#0b3b52d9;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
+#about.in .intro::before{opacity:1}
