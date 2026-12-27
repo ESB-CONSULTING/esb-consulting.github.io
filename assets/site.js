@@ -1,12 +1,12 @@
 {
 // ---------- Services. To use a real video, put its file name in "video", e.g. 'films/esg.mp4'. ----------
 const films = [
-  { id: 'esg', video: '', focus: .5 },
-  { id: 'policy', video: '', focus: .6 },
-  { id: 'business', video: '', focus: .7 },
-  { id: 'communication', video: '', focus: .5 },
-  { id: 'regulation', video: '', focus: .72 },
-  { id: 'events', video: '', focus: .52 }
+  { id: 'esg', video: 'films/esg.mp4', focus: 0.66 },
+  { id: 'policy', video: 'films/policy.mp4', focus: 0.63 },
+  { id: 'business', video: 'films/business.mp4', focus: 0.72 },
+  { id: 'communication', video: 'films/communication.mp4', focus: 0.66 },
+  { id: 'regulation', video: 'films/regulation.mp4', focus: 0.53 },
+  { id: 'events', video: 'films/events.mp4', focus: 0.62 }
 ];
 const root = document.documentElement.dataset.root;
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
@@ -18,7 +18,13 @@ const { sin, cos, PI, min, max, floor, hypot, pow, abs } = Math, mix = (a, b, m)
 const sm = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };
 for (const f of films) {
   f.img = new Image(); f.img.onload = () => { f.pic ||= f.img; if (still.matches) draw(4000); }; f.img.src = `${root}films/${f.id}.jpg`;
-  if (f.video) { const v = f.clip = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: root + f.video }); v.addEventListener('playing', () => { f.pic = v; }); }
+}
+
+// A video loads only when its page opens or its dot is touched. Until it plays, the picture shows.
+function play(f) {
+  if (!f.video || still.matches) return;
+  if (!f.clip) { const v = f.clip = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: root + f.video }); v.addEventListener('playing', () => { f.pic = v; }); }
+  f.clip.play().catch(() => {});
 }
 
 // ---------- The beams: the same lines, a new shape for every page ----------
@@ -171,7 +177,7 @@ function open(id, first) {
   document.title = id === 'home' ? homeTitle : $(id).dataset.title + ' – ESB 4.0';
   const n = filmOf(id), tab = n >= 0 ? 'services' : id;
   all('.bar>a,.drop>a,#sheet>a').forEach(a => a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  films.forEach((f, k) => { if (f.clip) id === 'home' || k === n ? f.clip.play().catch(() => {}) : setTimeout(() => { if (page !== 'home' && page !== f.id) f.clip.pause(); }, 1800); });
+  films.forEach((f, k) => { if (k === n) play(f); else if (f.clip) setTimeout(() => { if (page !== f.id) f.clip.pause(); }, 1800); });
   if (still.matches) requestAnimationFrame(() => draw(4000));
 }
 addEventListener('hashchange', () => open(location.hash.slice(1) || 'home'));
@@ -188,7 +194,7 @@ addEventListener('pointerdown', e => { waves.push({ x: e.clientX, y: e.clientY, 
 const press = on => e => { if (e.key && e.key !== ' ' && e.key !== 'Enter') return; if (e.key) e.preventDefault(); pressed = on; if (still.matches && on) { hold = .99; draw(4000); } };
 btn.addEventListener('pointerdown', press(true)); btn.addEventListener('keydown', press(true)); btn.addEventListener('keyup', press(false)); btn.addEventListener('contextmenu', e => e.preventDefault());
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { pressed = false; });
-all('#globe a').forEach((a, n) => { for (const k of ['pointerenter', 'focus']) a.addEventListener(k, () => { look = n; $('tip').textContent = films[n].name; }); for (const k of ['pointerleave', 'blur']) a.addEventListener(k, () => { look = null; }); });
+all('#globe a').forEach((a, n) => { for (const k of ['pointerenter', 'focus']) a.addEventListener(k, () => { look = n; play(films[n]); $('tip').textContent = films[n].name; }); for (const k of ['pointerleave', 'blur']) a.addEventListener(k, () => { look = null; }); });
 // ---------- Why choose us ----------
 const why = all('#reasons button');
 why.forEach((b, n) => { b.onclick = () => { if (n === reason) return; bend = { from: 'why' + reason, at: performance.now(), ms: 900 }; reason = n; why.forEach((o, k) => o.setAttribute('aria-expanded', k === n)); if (still.matches) { bend = null; draw(4000); } }; });

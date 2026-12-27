@@ -15,14 +15,36 @@
 <meta property="og:image" content="https://esbconsulting.gr/assets/share.jpg">
 <link rel="icon" href="../../assets/icon.png">
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+body{background:radial-gradient(circle at 75% 15%,#0a1f6e,#01020c 62%) fixed}
+main{padding:140px var(--gut) 60px}
+#years{list-style:none;padding:0;margin:50px 0;border-top:2px solid #ffffff2e}
+#years a{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 0;border-bottom:2px solid #ffffff2e;text-decoration:none;transition:padding .3s,color .3s}
+#years a:hover{padding-left:18px;color:var(--green)}
+#years b{font:800 clamp(64px,9vw,130px)/.9 var(--big)}#years span{font-weight:600;border:2px solid var(--green);border-radius:26px;padding:10px 22px}
+</style>
 </head>
-<body style="background:radial-gradient(circle at 70% 20%,#0a1a5c,#01020c 60%) fixed">
-<header><a class="mark" href="../index.html"><img src="../../assets/icon.png" width="46" height="46" alt="">ESB 4.0</a></header>
-<main style="padding:140px var(--gut) 60px">
+<body>
+<header><a class="mark" href="../index.html"><img src="../../assets/icon.png" width="46" height="46" alt="">ESB 4.0</a><a class="lang" href="../../balance-sheets/index.html" lang="en" hreflang="en">English</a></header>
+<main>
   <h1>Ισολογισμοί</h1>
-  <!-- To add a year: upload the PDF into /balance-sheets/ and copy the line below. -->
-  <p style="margin:40px 0 0;font-size:22px"><a href="https://esbconsulting.gr/balance-sheet-2023">Ισολογισμός 2023</a></p>
-  <p style="margin-top:48px"><a class="btn" href="../index.html">Επιστροφή στην ιστοσελίδα</a></p>
+  <!-- Nothing to edit here. Upload a PDF named with its year, such as 2024.pdf, into the balance-sheets folder and it appears by itself. -->
+  <ul id="years" aria-live="polite"></ul>
+  <a class="btn" href="../index.html">Επιστροφή στην ιστοσελίδα</a>
 </main>
+<script>
+{
+const folder = '../../balance-sheets/', first = 2022, now = new Date().getFullYear();
+// Until 2023.pdf is uploaded, 2023 opens the copy on the current website.
+const older = { 2023: 'https://esbconsulting.gr/balance-sheet-2023' };
+const years = Array.from({ length: now - first + 1 }, (_, i) => now - i);
+Promise.all(years.map(async y => {
+  try { const r = await fetch(folder + y + '.pdf', { method: 'HEAD' }); if (r.ok) return [y, folder + y + '.pdf']; } catch (e) {}
+  return older[y] ? [y, older[y]] : null;
+})).then(all => {
+  document.getElementById('years').innerHTML = all.filter(Boolean).map(([y, link]) => `<li><a href="${link}"><b>${y}</b><span>Άνοιγμα</span></a></li>`).join('');
+});
+}
+</script>
 </body>
 </html>
