@@ -172,8 +172,8 @@ function shot() { const c = document.createElement('canvas'); c.width = cv.width
 function mark(id) {
   const n = route.indexOf(filmOf(id) >= 0 ? 'services' : id), tab = route[n];
   stops.forEach((a, k) => k === n ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  all('.bar>a,.drop>a,#sheet>a').forEach(a => a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  document.querySelectorAll('.lang').forEach(a => { a.hash = id === 'home' ? '' : id; });
+  all('.bar>a,.drop>a,#sheet>a').forEach(a => a.getAttribute('href').replace('/', '') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('.lang').forEach(a => { a.hash = id === 'home' ? '' : (solo ? '/' : '') + id; });
   document.title = id === 'home' ? homeTitle : $(id).dataset.title + ' – ESB 4.0';
 }
 addEventListener('scroll', () => {
@@ -184,12 +184,16 @@ more.firstElementChild.textContent = $('services').dataset.title;
 more.onclick = () => $('services').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
 $('sheet').addEventListener('click', e => { if (e.target.closest('a')) closeSheet(); });
 const closeSheet = () => { $('sheet').classList.remove('show'); $('burger').setAttribute('aria-expanded', false); $('burger').textContent = $('burger').dataset.open; };
+// On phones the menu opens a page on its own; its address is then #/why instead of #why.
+let solo = false;
+all('#sheet>a').forEach(a => { const id = a.getAttribute('href').slice(1); if (route.includes(id) && id !== 'home') a.setAttribute('href', '#/' + id); });
 function open(id, first) {
+  const alone = id[0] === '/' && flow.matches; if (id[0] === '/') id = id.slice(1);
   if (!$(id)?.classList.contains('page')) id = 'home';
-  if (id === page && !first) { if (stacked) $(id).scrollIntoView(); return; }
-  const from = page, now = performance.now(), was = stacked, y = scrollY; closeSheet(); go = null;
-  if (inFlow(id)) {
-    if (from && filmOf(from) >= 0) pages.forEach(p => p.classList.remove('in', 'on'));
+  if (id === page && !first && alone === solo) { if (stacked) $(id).scrollIntoView(); return; }
+  const from = page, now = performance.now(), was = stacked, y = scrollY; closeSheet(); go = null; solo = alone; document.documentElement.classList.toggle('solo', alone);
+  if (inFlow(id) && !alone) {
+    if (from) pages.forEach(p => p.classList.remove('in', 'on'));
     stack(true); page = id; size(); scrollTo(0, backTo && backTo.id === id ? backTo.y : id === 'home' ? 0 : $(id).offsetTop); backTo = null; mark(id);
     if (still.matches) requestAnimationFrame(() => draw(4000)); return;
   }
@@ -205,7 +209,7 @@ function open(id, first) {
   reel(id === 'why'); if (id === 'about') wait = now + 3200;
   if (still.matches) requestAnimationFrame(() => draw(4000));
 }
-flow.addEventListener('change', () => { const id = page; page = ''; stack(false); pages.forEach(p => p.classList.remove('in', 'on')); open(id, true); });
+flow.addEventListener('change', () => { const id = page; page = ''; solo = false; stack(false); pages.forEach(p => p.classList.remove('in', 'on')); open(id, true); });
 addEventListener('hashchange', () => open(location.hash.slice(1) || 'home'));
 addEventListener('click', e => { if (e.target.closest('a[href^="#"]') && e.clientX) { tapX = e.clientX; tapY = e.clientY; } }, true);
 $('burger').onclick = () => { const s = $('sheet').classList.toggle('show'); $('burger').setAttribute('aria-expanded', s); $('burger').textContent = s ? $('burger').dataset.close : $('burger').dataset.open; };
