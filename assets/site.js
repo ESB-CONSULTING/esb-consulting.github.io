@@ -136,7 +136,7 @@ function beams(A, B, m, ring, t, ms) {
 const homeTitle = document.title;
 let tapX = null, tapY = null;
 // ---------- Phones: the five pages are one normal page to scroll. Each has its own drawing, so all moves together. ----------
-const route = ['home', 'services', 'why', 'about', 'contact'], flow = matchMedia('(max-width:800px)'), stops = all('#stops a'), more = $('more');
+const route = ['home', 'services', 'why', 'about', 'contact'], flow = matchMedia('(max-width:800px)'), stops = all('#stops a');
 const sheets = route.map((id, n) => { const c = document.createElement('canvas'); c.className = 'back'; c.setAttribute('aria-hidden', true); $(id).prepend(c); return { id, el: $(id), c, x: c.getContext('2d'), pad: 0, h: 0, y: 0 }; });
 let stacked = false, turn = 0, filming = false, backTo = null;
 const inFlow = id => flow.matches && route.includes(id);
@@ -180,8 +180,11 @@ addEventListener('scroll', () => {
   if (!stacked) return; let id = 'home'; for (const s of sheets) if (s.el.getBoundingClientRect().top < innerHeight * .45) id = s.id;
   if (id === page) return; page = id; mark(id); try { history.replaceState(null, '', '#' + id); } catch { /* the address stays as it was */ }
 }, { passive: true });
-more.firstElementChild.textContent = $('services').dataset.title;
-more.onclick = () => $('services').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
+// At the end of every page, a button with the name of the next one.
+route.slice(1).forEach((id, n) => {
+  const b = n ? $('more').cloneNode(true) : $('more'); if (n) b.removeAttribute('id'); b.firstElementChild.textContent = $(id).dataset.title;
+  b.onclick = () => $(id).scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); $(route[n]).append(b);
+});
 $('sheet').addEventListener('click', e => { if (e.target.closest('a')) closeSheet(); });
 const closeSheet = () => { $('sheet').classList.remove('show'); $('burger').setAttribute('aria-expanded', false); $('burger').textContent = $('burger').dataset.open; };
 // On phones the menu opens a page on its own; its address is then #/why instead of #why.
