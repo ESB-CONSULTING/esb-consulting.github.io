@@ -28,10 +28,9 @@ function play(f) {
 }
 
 // ---------- The beams: the same lines, a new shape for every page ----------
-let hold = 0, pressed = false, turn = 0, tilt = -.35, spin = .003;
+let hold = 0, pressed = false;
 // u = which line, v = position along it (both -1..1), t = time. wide: spans the whole screen, else it fits the page's .art box.
 const env = [[-1, -.62], [0, .14], [1, -.62], [1, .62], [-1, .62], [-1, -.62], [1, -.62]];
-const globe = (lon, lat) => { const x = cos(lat) * sin(lon + turn), z = cos(lat) * cos(lon + turn), y = sin(lat); return [x, y * cos(tilt) - z * sin(tilt), y * sin(tilt) + z * cos(tilt)]; };
 const shape = {
   home: { wide: 1, a: .7, s: .4, c: [60, 105, 255], f: (u, v, t) => [v * 1.15, sin(v * 2.6 + t * .3) * .42 + u * .55 * sin(v * 2.1 - t * .24 + .7)] },
   services: { wide: 1, a: .8, s: .7, c: [31, 213, 157], f: (u, v, t) => [v * 1.15, -.5 + sin(v * 3.4 - t * .35) * .3 + u * .34 * sin(v * 2.4 + t * .22)] },
@@ -41,10 +40,8 @@ const shape = {
   communication: { c: [80, 170, 255], f: (u, v, t) => { const r = .1 + .92 * (u + 1) / 2 + .02 * sin(t * 1.6 - u * 9); return [r * cos(v * PI), r * sin(v * PI)]; } },
   regulation: { c: [31, 240, 175], f: (u, v, t) => { const k = (1 - sm((v + .75) / 1.1)) * (1 - hold); return [v * 1.1 + k * .22 * cos(v * 8 + u * 11 + t * .4), u * .72 + k * .5 * sin(v * 7 + u * 9 + t * .5)]; } },
   events: { c: [140, 160, 255], f: (u, v, t) => { const a = u * PI + t * .08, b = a + 2.25, q = (v + 1) / 2, p = 1 - q; return [(p * p * cos(a) + q * q * cos(b)) * 1.05, (p * p * sin(a) + q * q * sin(b)) * .8]; } },
-  why0: { c: [31, 213, 157], f: (u, v, t) => { const z = (u + 1) * 1.4999, j = floor(z), w = z - j - .5, q = 1 - sm((v + 1.1) / 1.8); return [v * 1.1, (j - 1) * .85 * q + w * (.09 + .3 * q) + .2 * sin(v * 5 - t * .6 + j * 2.1) * (1 - q * .7)]; } },
-  why1: { c: [80, 150, 255], f: (u, v, t) => { if (floor((u + 1) * 21.9) % 3) return [v * 1.1, u * .72 * pow(cos(v * PI / 2), .9)]; const r = .1 + .3 * abs(u) + .015 * sin(t * 2 + u * 6), a = v * PI + t * .3; return [r * cos(a) + .16 * sin(t * .5), r * sin(a)]; } },
-  why2: { c: [150, 120, 255], f: (u, v, t) => { const s = (v + 1) * 2.5, k = floor(min(4.99, s)), st = k + sm((s - k - .55) / .45); return [v * 1.08, .72 - st * .29 + u * .16 + .012 * sin(v * 8 - t * 2)]; } },
-  about: { a: .8, c: [50, 170, 235], f: (u, v, t) => { const n = floor((u + 1) * 21.99); const p = n % 2 ? globe(u * PI, v * PI / 2) : globe(v * PI, u * 1.35); return [p[0] * .98, p[1] * .98, p[2]]; } },
+  why: { wide: 1, a: .8, s: .6, c: [31, 213, 157], f: (u, v, t) => [v * 1.15, sin(v * 3 - t * .3) * .3 + u * .4 * sin(v * 2.2 + t * .2)] },
+  about: { wide: 1, a: .55, s: .5, c: [70, 110, 255], f: (u, v, t) => [v * 1.15, -.62 + sin(v * 2.8 + t * .22) * .16 + u * .24 * sin(v * 2 - t * .18 + .6)] },
   contact: { c: [31, 213, 175], f: (u, v, t) => { const d = (v + 1) * 3, i = min(5, floor(d + 1e-6)), q = d - i, k = .74 + .26 * (u + 1) / 2; return [mix(env[i][0], env[i + 1][0], q) * k + .02 * sin(t + u * 3), mix(env[i][1], env[i + 1][1], q) * k + .035 * sin(t * .9 + v * 3)]; } }
 };
 const cv = $('view'), g = cv.getContext('2d'), P = 72;
@@ -53,8 +50,8 @@ const logo = new Path2D(document.querySelector('.mark path').getAttribute('d'));
 const dust = Array.from({ length: 110 }, () => [Math.random(), Math.random(), Math.random()]), waves = [];
 const pages = all('.page'), arts = {}, btn = $('hold');
 let W, H, L, small, Rend, G, slow = 0, pace = 16, seen = 0, last = 0, mx = 0, my = 0, tx = 0, ty = 0, born = 0, since = 0;
-let page = '', reason = 0, go = null, bend = null, look = null;   // go: page change under way. bend: beams changing shape.
-const filmOf = id => films.findIndex(f => f.id === id), key = id => id === 'why' ? 'why' + reason : id;
+let under = null, page = '', go = null, bend = null, look = null;   // go: page change under way. bend: beams changing shape.
+const filmOf = id => films.findIndex(f => f.id === id), key = id => id;
 function size() {
   const d = min(slow ? 1 : 2, devicePixelRatio || 1);
   W = cv.clientWidth; H = cv.clientHeight; small = W <= 800; L = floor((small ? 30 : 44) * (slow > 1 ? .6 : 1)); Rend = hypot(W, H) * .56;
@@ -66,7 +63,7 @@ function size() {
 function place(k, u, v, t) {
   const s = shape[k], p = s.f(u, v, t);
   if (s.wide) return [W * (.5 + p[0] * .5), H * (.5 + p[1] * .46)];
-  const id = k.startsWith('why') ? 'why' : k, a = arts[id];
+  const id = k, a = arts[id];
   return [a[0] + p[0] * a[2], a[1] + p[1] * a[2] - (id === page ? scrollY : 0)];
 }
 function film(f, x, y, r, zoom) {
@@ -104,7 +101,7 @@ function ball(n, e, t) {
 function scene(id, t, age) {
   const n = filmOf(id);
   if (n >= 0) { film(films[n], W / 2, H / 2, Rend, 1 + .09 * sm(age / 14)); shade(sm(age / .8)); return; }
-  night(shape[key(id)].c, t); if (id === 'home') ball(0, 0, t);
+  night(shape[key(id)].c, t); if (id === 'home') ball(0, 0, t); if (id === 'about') { if (!go && under) under(); paintTown(t); }
 }
 // ---------- One frame ----------
 function draw(ms) {
@@ -122,18 +119,21 @@ function draw(ms) {
     else {
       scene(go.from, t, 9); const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x, W / 2, near), py = mix(go.y, H / 2, near);
       g.save(); g.beginPath(); g.arc(px, py, r, 0, 7); g.clip();
-      if (n >= 0) film(films[n], px, py, r, 1); else { night(shape[key(go.to)].c, t); if (go.to === 'home') ball(0, 0, t); }
+      if (n >= 0) film(films[n], px, py, r, 1); else { night(shape[key(go.to)].c, t); if (go.to === 'home') ball(0, 0, t); if (go.to === 'about') paintTown(t); }
       g.restore(); ring = [px, py, max(r, min(W, H) * .06)];
     }
     ring[2] *= 1.05; A = go.look; B = key(go.to);
     if (x < .7) { m = sm(x / .35); B = null; } else { A = B; B = null; m = 1 - sm((x - .7) / .3) * .0; }
     if (x >= 1) { go = null; since = ms; bend = { ring, at: ms, ms: 800 }; }
   } else {
-    scene(page, t, still.matches ? 9 : (ms - since) / 1000);
     if (bend) { const x = min(1, (ms - bend.at) / bend.ms); if (bend.from) { B = A; A = bend.from; m = sm(x); } else { ring = bend.ring; m = 1 - sm(x); } if (x >= 1) { bend = null; ring = null; B = null; m = 0; } }
   }
-  beams(A, B, m, ring, t, ms);
-  if (page === 'about') tags();
+  if (go) beams(A, B, m, ring, t, ms);
+  else {
+    // On "About us" the beams fly behind the town, elsewhere in front.
+    under = () => beams(A, B, m, ring, t, ms); scene(page, t, still.matches ? 9 : (ms - since) / 1000);
+    if (page !== 'about') under();
+  }
 }
 function beams(A, B, m, ring, t, ms) {
   const a0 = shape[A], b0 = B && shape[B], c = (b0 ? a0.c.map((a, j) => mix(a, b0.c[j], m)) : ring ? a0.c.map(a => mix(a, 170, m * .4)) : a0.c).map(floor);
@@ -148,7 +148,7 @@ function beams(A, B, m, ring, t, ms) {
         if (B) b = place(B, w, v, t); else { const a = v * PI + w * .5 + t * .25, r = ring[2] * (1 + .07 * w * sin(a * 3 + t + w * 4) + .05 * (w + 1)); b = [ring[0] + r * cos(a), ring[1] + r * sin(a)]; }
         p = p ? [mix(p[0], b[0], m), mix(p[1], b[1], m)] : b;
       }
-      const o = page === 'about' ? 0 : sin((v + 1) * PI / 2) * (1 + w); let X = p[0] + tx * 22 * o, Y = p[1] + ty * 22 * o;
+      const o = sin((v + 1) * PI / 2) * (1 + w); let X = p[0] + tx * 22 * o, Y = p[1] + ty * 22 * o;
       for (const q of waves) { const age = (ms - q.t) / 1000, dx = X - q.x, dy = Y - q.y, d = hypot(dx, dy) + 1, f = (d - age * 620) / 80; if (f > -2.5 && f < 2.5) { const z = Math.exp(-f * f - age * 1.1) * 42 / d; X += dx * z; Y += dy * z; } }
       j ? path.lineTo(X, Y) : path.moveTo(X, Y);
     }
@@ -156,7 +156,7 @@ function beams(A, B, m, ring, t, ms) {
     g.strokeStyle = `rgba(${c},${(.4 + .3 * abs(w)) * al})`; g.lineWidth = 1.3; g.stroke(path);
     g.setLineDash([46, 620]); g.lineDashOffset = -(t * (90 + 50 * sin(n * 7)) + n * 137); g.strokeStyle = `rgba(240,252,255,${.85 * al * sp})`; g.lineWidth = 2; g.stroke(path);
   }
-  g.setLineDash([]);
+  g.setLineDash([]); g.globalCompositeOperation = 'source-over';
 }
 // ---------- Changing page ----------
 const homeTitle = document.title;
@@ -178,6 +178,7 @@ function open(id, first) {
   const n = filmOf(id), tab = n >= 0 ? 'services' : id;
   all('.bar>a,.drop>a,#sheet>a').forEach(a => a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   films.forEach((f, k) => { if (k === n) play(f); else if (f.clip) setTimeout(() => { if (page !== f.id) f.clip.pause(); }, 1800); });
+  reel(id === 'why'); if (id === 'about') wait = now + 3200;
   if (still.matches) requestAnimationFrame(() => draw(4000));
 }
 addEventListener('hashchange', () => open(location.hash.slice(1) || 'home'));
@@ -196,28 +197,48 @@ btn.addEventListener('pointerdown', press(true)); btn.addEventListener('keydown'
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { pressed = false; });
 all('#globe a').forEach((a, n) => { for (const k of ['pointerenter', 'focus']) a.addEventListener(k, () => { look = n; play(films[n]); $('tip').textContent = films[n].name; }); for (const k of ['pointerleave', 'blur']) a.addEventListener(k, () => { look = null; }); });
 // ---------- Why choose us ----------
-const why = all('#reasons button');
-why.forEach((b, n) => { b.onclick = () => { if (n === reason) return; bend = { from: 'why' + reason, at: performance.now(), ms: 900 }; reason = n; why.forEach((o, k) => o.setAttribute('aria-expanded', k === n)); if (still.matches) { bend = null; draw(4000); } }; });
-// ---------- About us: words on a turning globe of light ----------
-const sets = JSON.parse($('globe-words').textContent);
-const ball3 = $('sphere'), tabs = all('#tabs button'); let words = [], grab = null;
-function tell(n) {
-  tabs.forEach((b, k) => b.setAttribute('aria-pressed', k === n)); $('told').textContent = sets[n][0]; words.forEach(w => w.e.remove());
-  words = sets[n][1].map((x, i, l) => { const e = document.createElement('span'); e.className = 'tag'; e.textContent = x; ball3.append(e); return { e, lon: i * 2.4, lat: ((i + .5) / l.length * 2 - 1) * 1.05 }; });
-  spin = .09; if (still.matches && page) draw(4000);
-}
-tabs.forEach((b, n) => { b.onclick = () => tell(n); });
-function tags() {
-  const R = arts.about[2] * .98, room = ball3.clientWidth / 2;
-  for (const w of words) {
-    const p = globe(w.lon, w.lat), f = (p[2] + 1) / 2, k = .62 + .42 * f, half = (w.half ||= w.e.offsetWidth / 2) * k;
-    const x = max(-room + half, min(room - half, p[0] * R));
-    w.e.style.transform = `translate(-50%,-50%) translate(${x}px,${p[1] * R}px) scale(${k})`; w.e.style.opacity = .16 + .84 * sm(f * 1.5 - .3); w.e.style.zIndex = f * 100 | 0;
+const acts = all('.act');
+acts.forEach(a => {
+  const pick = () => acts.forEach(o => { const on = o === a; o.classList.toggle('open', on); o.querySelector('button').setAttribute('aria-expanded', on); });
+  a.addEventListener('click', pick); a.addEventListener('focusin', pick);
+  a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') pick(); });
+});
+function reel(on) {
+  for (const v of document.querySelectorAll('.act video')) {
+    if (!on || still.matches) { v.pause(); continue; }
+    if (!v.src) v.src = v.dataset.src;
+    v.play().catch(() => {});
   }
 }
-ball3.addEventListener('pointerdown', e => { grab = [e.clientX, e.clientY]; ball3.setPointerCapture(e.pointerId); });
-ball3.addEventListener('pointermove', e => { if (!grab) return; spin = (e.clientX - grab[0]) / 170; turn += spin; tilt = max(-1, min(1, tilt - (e.clientY - grab[1]) / 300)); grab = [e.clientX, e.clientY]; if (still.matches) draw(4000); });
-for (const n of ['pointerup', 'pointercancel']) ball3.addEventListener(n, () => { grab = null; });
+// ---------- About us: the town ----------
+const sets = JSON.parse($('globe-words').textContent), tabs = all('#tabs button'), about = $('about');
+let view = 0, active = 0, wait = 0, pull = 0, held = null;
+town.logo = logo;
+const order = () => view === 2 ? town.homes.map((h, i) => i).sort((a, b) => town.homes[a].x - town.homes[b].x) : sets[view][1].map((w, i) => i);
+const move = d => { const o = order(); active = o[(o.indexOf(active) + d + o.length) % o.length]; };
+function tell(n) {
+  view = n; pull = 0; active = n === 2 ? 0 : 0; wait = performance.now() + 1800;
+  tabs.forEach((b, k) => b.setAttribute('aria-pressed', k === n)); $('told').textContent = sets[n][0]; $('heard').innerHTML = sets[n][1].map(w => `<li>${w}</li>`).join('');
+  if (still.matches && page) draw(4000);
+}
+tabs.forEach((b, n) => { b.onclick = () => tell(n); });
+function paintTown(t) {
+  const now = performance.now(), a = about.querySelector('.art').getBoundingClientRect(); if (now > wait && !still.matches) { move(1); wait = now + 2300; }
+  if (held === null) pull *= .995;
+  town.draw(g, { W, H, box: { x: a.left, y: a.top, w: a.width, h: a.height }, small, t, view, words: sets[view][1], active, drift: 520 * sin(t * .13) + pull, font: 'Geologica, sans-serif', still: still.matches });
+}
+about.addEventListener('pointermove', e => {
+  if (held !== null && view === 2 && !small) { pull = max(-1300, min(1300, pull - e.movementX * 1.7)); return; }
+  if (e.pointerType !== 'mouse' || e.target.closest('button')) return;
+  const n = town.hit(e.clientX, e.clientY); about.style.cursor = n >= 0 ? 'pointer' : ''; if (n >= 0) { active = n; wait = performance.now() + 3500; if (still.matches) draw(4000); }
+});
+about.addEventListener('pointerdown', e => { if (!e.target.closest('button')) held = e.clientX; });
+addEventListener('pointerup', e => {
+  if (held === null) return; const d = e.clientX - held; held = null; if (page !== 'about') return;
+  if (small && view === 2 && abs(d) > 35) move(d < 0 ? 1 : -1); else if (abs(d) < 10) { const n = town.hit(e.clientX, e.clientY); if (n >= 0) active = n; }
+  wait = performance.now() + 5000; if (still.matches) draw(4000);
+});
+addEventListener('pointercancel', () => { held = null; });
 // ---------- Contact ----------
 $('want').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -227,10 +248,10 @@ $('want').addEventListener('click', e => {
 function loop(ms) {
   // On a slower device, draw less so that everything stays smooth.
   if (last && ms - last < 200) { pace = mix(pace, ms - last, .04); if (++seen > 80 && pace > 25 && slow < 2) { slow++; seen = 0; pace = 16; size(); } }
-  last = ms; if (!grab) { spin = mix(spin, .003, .03); turn += spin; }
+  last = ms;
   draw(ms); if (!still.matches) requestAnimationFrame(loop);
 }
-const fit = () => { words.forEach(w => { w.half = 0; }); size(); if (still.matches) draw(4000); };
+const fit = () => { size(); if (still.matches) draw(4000); };
 addEventListener('resize', fit); addEventListener('scroll', () => { if (still.matches) draw(4000); }, { passive: true });
 still.addEventListener('change', () => { if (!still.matches) requestAnimationFrame(loop); });
 tell(0); open(location.hash.slice(1) || 'home', true); document.fonts?.ready.then(fit); requestAnimationFrame(loop);
