@@ -184,14 +184,14 @@ function mist(ctx, o) {
   for (let i = 0; i < 9; i++) { const w = o.W + 260, x = ((i * 97 + t * (4 + i % 3 * 2)) % w) - 130; cloud(x, y - 16 + (i % 4) * 26, 1 + i % 3 * .3, `rgba(255,${226 + i % 3 * 8},${222 + i % 2 * 14},${.5 + i % 3 * .12})`); }
 }
 // A coloured evening sky for the pages without a place of their own.
-function sky(ctx, id, W, H, time, hills) {
+function sky(ctx, id, W, H, time, hills, land = H) {   // land = where the ground ends
   g = ctx; t = time; town.begin(g, t); const [a, b, c, h1, h2] = id === 'contact' ? ['#0b3f8f', '#2f8fc4', '#ffd0a0', '#2f9c96', '#0d5a63'] : ['#1f1a78', '#7a3fae', '#ff9a72', '#7a3c9c', '#331f74'];
   if (!hills) {
   const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, a); s.addColorStop(.55, b); s.addColorStop(1, c); g.fillStyle = s; g.fillRect(0, 0, W, H);
   const r = seed(5); for (let i = 0; i < 70; i++) R(`rgba(255,255,255,${.5 * r() * (.6 + .4 * sin(t * 2 + i))})`, r() * W, r() * H * .5, 2, 2);
   for (let i = 0; i < 5; i++) { const w = W + 400; cloud(((i * 377 + t * (7 + i * 2)) % w) - 200, H * (.2 + i * .11), .7 + i % 3 * .4, 'rgba(255,255,255,.3)'); }
   }
-  for (const [q, y, f, p] of [[h1, .84, .0034, 0], [h2, .93, .0052, 2]]) { g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 40; x += 40) g.lineTo(x, H * y - 34 * (sin(x * f + p) + .5 * sin(x * f * 2.3))); g.lineTo(W + 40, H); g.fill(); }
+  for (const [q, y, f, p] of [[h1, .84, .0034, 0], [h2, .93, .0052, 2]]) { g.fillStyle = q; g.beginPath(); g.moveTo(0, land + 4); for (let x = 0; x <= W + 40; x += 40) g.lineTo(x, land - min(H, 820) * (1 - y) - 34 * (sin(x * f + p) + .5 * sin(x * f * 2.3))); g.lineTo(W + 40, land + 4); g.fill(); }
 }
 return {
   service, sky, air, mist, planet, places, base,

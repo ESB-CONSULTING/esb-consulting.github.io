@@ -33,14 +33,14 @@ const logo = new Path2D(document.querySelector('.mark path').getAttribute('d'));
 const dust = Array.from({ length: 110 }, () => [Math.random(), Math.random(), Math.random()]), waves = [];
 const pages = all('.page'), arts = {}, btn = $('hold');
 let W, H, L, small, Rend, slow = 0, pace = 16, seen = 0, last = 0, mx = 0, my = 0, tx = 0, ty = 0, born = 0, since = 0;
-let room = 0, under = null, page = '', go = null, bend = null, look = null;   // go: page change under way. bend: beams changing shape.
+let room = 0, ground = 0, under = null, page = '', go = null, bend = null, look = null;   // go: page change under way. bend: beams changing shape.
 const filmOf = id => films.findIndex(f => f.id === id), key = id => id;
 function size() {
   const d = min(slow ? 1 : 2, devicePixelRatio || 1);
   W = cv.clientWidth; H = cv.clientHeight; small = W <= 800; L = floor((small ? 30 : 44) * (slow > 1 ? .6 : 1)); Rend = hypot(W, H) * .56;
   cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   for (const p of pages) { const a = p.querySelector('.art'); if (!a) continue; const r = a.getBoundingClientRect(), y = p.id === page ? scrollY : 0; arts[p.id] = [r.left + r.width / 2, r.top + y + r.height / 2, min(r.width / 2 / (small ? 1.02 : 1.08), r.height / 2 / (p.id === 'about' ? 1.04 : 1.06))]; }
-  arts.home = arts.services = [W / 2, H / 2, 1]; room = $('home').querySelector('.room').offsetTop; if (stacked) sizeStack(d);
+  arts.home = arts.services = [W / 2, H / 2, 1]; ground = $('contact').querySelector('.sig').offsetHeight; room = $('home').querySelector('.room').offsetTop; if (stacked) sizeStack(d);
 }
 function place(k, u, v, t) {
   const s = shape[k], p = s.f(u, v, t);
@@ -64,7 +64,7 @@ function night(c, t) {
   g.fillStyle = b; g.fillRect(0, 0, W, H);
   for (const [a, o, z] of dust) { g.fillStyle = `rgba(190,215,255,${(.15 + .5 * z) * (.6 + .4 * sin(t * 1.5 + a * 40))})`; g.fillRect(a * W + tx * z * 18, (((o * H - scrollY * z * .3) % H) + H) % H + ty * z * 18, .8 + z * 1.4, .8 + z * 1.4); }
 }
-const backdrop = (id, t) => id === 'services' || id === 'contact' ? world.sky(g, id, W, H, t) : night(shape[id].c, t);
+const backdrop = (id, t) => id === 'services' || id === 'contact' ? world.sky(g, id, W, H, t, false, id === 'contact' ? $(id).offsetHeight - down(id) - ground : H) : night(shape[id].c, t);
 function shade(a) {
   g.fillStyle = `rgba(3,8,44,${.05 * a})`; g.fillRect(0, 0, W, H);
   const b = small ? g.createLinearGradient(0, H * .3, 0, H * .8) : g.createLinearGradient(0, H * .3, W * .58, 0);
@@ -162,7 +162,7 @@ function drawStack(ms, t) {
     const o = { W, h: s.h, top: s.y, marks, t }, own = () => beams(s.id, null, 0, null, t, ms);
     world.air(g, o);
     if (s.id === 'home') globe(t, own, true); if (s.id === 'about') paintTown(t);
-    if (s.id === 'contact') { world.sky(g, 'contact', W, H, t, true); own(); }
+    if (s.id === 'contact') { world.sky(g, 'contact', W, H, t, true, H - ground); own(); }
     world.mist(g, o);
   });
   [page, H, g] = keep;
