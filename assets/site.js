@@ -15,7 +15,7 @@ let hold = 0, pressed = false;
 // u = which line, v = position along it (both -1..1), t = time. wide: spans the whole screen, else it fits the page's .art box.
 const env = [[-1, -.62], [0, .14], [1, -.62], [1, .62], [-1, .62], [-1, -.62], [1, -.62]];
 const shape = {
-  home: { a: .85, s: .7, c: [110, 220, 255], f: (u, v, t) => { const a = PI * (1.5 + v * .56), k = 1.5 + .06 * sin(a * 3 - t * .4) + u * .2 * sin(a * 2.1 + t * .25); return [k * cos(a), k * sin(a)]; } },
+  home: { a: .85, s: .7, c: [110, 220, 255], f: (u, v, t) => { const a = PI * (1.5 + v * .56), k = 1.5 + .05 * sin(a * 3 - t * .3) + u * (.14 + .06 * sin(a * 2.1 + t * .2)); return [k * cos(a), k * sin(a)]; } },
   services: { wide: 1, a: .6, s: .7, c: [255, 190, 220], f: (u, v, t) => [v * 1.15, -.5 + sin(v * 3.4 - t * .35) * .3 + u * .34 * sin(v * 2.4 + t * .22)] },
   esg: { a: .6, c: [200, 255, 225], f: (u, v, t) => [v * 3.2, -.62 + .2 * sin(v * 4 - t * .5) + u * .3 * sin(v * 3.1 + t * .25)] },
   policy: { a: .5, c: [255, 225, 200], f: (u, v, t) => { const a = PI * (1.5 + u * .52), k = .3 + (v + 1) * 1.15; return [k * cos(a) * 1.15, -.5 + k * sin(a) * .9 + .03 * sin(k * 5 - t * 1.4 + u * 4)]; } },
@@ -36,8 +36,8 @@ let W, H, L, small, Rend, slow = 0, pace = 16, seen = 0, last = 0, mx = 0, my = 
 let room = 0, ground = 0, under = null, page = '', go = null, bend = null, look = null;   // go: page change under way. bend: beams changing shape.
 const filmOf = id => films.findIndex(f => f.id === id), key = id => id;
 function size() {
-  const d = min(slow ? 1 : 2, devicePixelRatio || 1);
-  W = cv.clientWidth; H = cv.clientHeight; small = W <= 800; L = floor((small ? 30 : 44) * (slow > 1 ? .6 : 1)); Rend = hypot(W, H) * .56;
+  const d = min(slow && !small ? 1 : 2, devicePixelRatio || 1);
+  W = cv.clientWidth; H = cv.clientHeight; small = W <= 800; L = small ? 15 : floor(44 * (slow > 1 ? .6 : 1)); Rend = hypot(W, H) * .56;
   cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   for (const p of pages) { const a = p.querySelector('.art'); if (!a) continue; const r = a.getBoundingClientRect(), y = p.id === page ? scrollY : 0; arts[p.id] = [r.left + r.width / 2, r.top + y + r.height / 2, min(r.width / 2 / (small ? 1.02 : 1.08), r.height / 2 / (p.id === 'about' ? 1.04 : 1.06))]; }
   arts.home = arts.services = [W / 2, H / 2, 1]; ground = $('contact').querySelector('.sig').offsetHeight; room = $('home').querySelector('.room').offsetTop; if (stacked) sizeStack(d);
@@ -112,7 +112,8 @@ const front = id => id !== 'about' && id !== 'home' && filmOf(id) < 0;
 function beams(A, B, m, ring, t, ms) {
   const a0 = shape[A], b0 = B && shape[B], c = (b0 ? a0.c.map((a, j) => mix(a, b0.c[j], m)) : ring ? a0.c.map(a => mix(a, 170, m * .4)) : a0.c).map(floor);
   const al = mix(a0.a || 1, b0 ? b0.a || 1 : 1, m), sp = mix(a0.s || 1, b0 ? b0.s || 1 : 1, m), lens = still.matches ? 1 : sm((ms - born) / 2400);
-  g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round';
+  if (small && A === 'contact') c.splice(0, 3, 175, 255, 246);
+  if (!small) g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round';
   for (let n = 0; n < L; n++) {
     const w = n / (L - 1) * 2 - 1, path = new Path2D();
     for (let j = 0; j <= P; j++) {
@@ -126,9 +127,10 @@ function beams(A, B, m, ring, t, ms) {
       for (const q of waves) { const age = (ms - q.t) / 1000, dx = X - q.x, dy = Y - q.y, d = hypot(dx, dy) + 1, f = (d - age * 620) / 80; if (f > -2.5 && f < 2.5) { const z = Math.exp(-f * f - age * 1.1) * 42 / d; X += dx * z; Y += dy * z; } }
       j ? path.lineTo(X, Y) : path.moveTo(X, Y);
     }
-    g.setLineDash([]); g.strokeStyle = `rgba(${c},${.08 * al})`; g.lineWidth = 7; g.stroke(path);
-    g.strokeStyle = `rgba(${c},${(.4 + .3 * abs(w)) * al})`; g.lineWidth = 1.3; g.stroke(path);
-    g.setLineDash([46, 620]); g.lineDashOffset = -(t * (90 + 50 * sin(n * 7)) + n * 137); g.strokeStyle = `rgba(240,252,255,${.85 * al * sp})`; g.lineWidth = 2; g.stroke(path);
+    g.setLineDash([]); if (!small) { g.strokeStyle = `rgba(${c},${.08 * al})`; g.lineWidth = 7; g.stroke(path); }
+    g.strokeStyle = `rgba(${c},${(.4 + .3 * abs(w)) * al})`; g.lineWidth = small ? 1.6 : 1.3; g.stroke(path);
+    if (small && n % 3) continue;
+    g.setLineDash([46, 620]); g.lineDashOffset = -(t * (small ? 45 : 90 + 50 * sin(n * 7)) + n * 137); g.strokeStyle = `rgba(240,252,255,${.85 * al * sp})`; g.lineWidth = 2; g.stroke(path);
   }
   g.setLineDash([]); g.globalCompositeOperation = 'source-over';
 }
@@ -161,7 +163,7 @@ function drawStack(ms, t) {
     s.new = 0; page = s.id; H = s.h; g = s.x; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     const o = { W, h: s.h, top: s.y, marks, t }, own = () => beams(s.id, null, 0, null, t, ms);
     world.air(g, o);
-    if (s.id === 'home') globe(t, own, true); if (s.id === 'about') paintTown(t);
+    if (s.id === 'home') globe(t, () => world.arch(g, t), true); if (s.id === 'about') paintTown(t);
     if (s.id === 'contact') { world.sky(g, 'contact', W, H, t, true, H - ground); own(); }
     world.mist(g, o);
   });
@@ -291,11 +293,13 @@ $('want').addEventListener('click', e => {
   for (const o of $('want').children) o.setAttribute('aria-pressed', o === b);
   $('mail').href = 'mailto:info@esbconsulting.gr?subject=' + encodeURIComponent(b.dataset.subject); $('mail').textContent = $('mail').dataset.label + b.textContent;
 });
+let beat = false;
 function loop(ms) {
   // On a slower device, draw less so that everything stays smooth.
   if (last && ms - last < 200) { pace = mix(pace, ms - last, .04); if (++seen > 80 && pace > 25 && slow < 2) { slow++; seen = 0; pace = 16; size(); } }
   last = ms;
-  draw(ms); if (!still.matches) requestAnimationFrame(loop);
+  // A phone that cannot keep up draws every second frame, evenly, instead of a coarser picture.
+  beat = !beat; if (!(small && slow && beat)) draw(ms); if (!still.matches) requestAnimationFrame(loop);
 }
 const fit = () => { size(); if (still.matches) draw(4000); };
 addEventListener('resize', fit); addEventListener('scroll', () => { if (still.matches) draw(4000); }, { passive: true });

@@ -22,7 +22,7 @@ h1:focus,h1:focus-visible{outline:0}
 /* On phones the pages stand one below the other, each with its own drawing. */
 .back{display:none}.stack #view{visibility:hidden}.stack header,.solo header{background:#0b1450d9;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding-top:10px;padding-bottom:10px}.stack .page.on{overflow:visible!important;isolation:isolate}
 .stack .back{display:block;position:absolute;z-index:-1;left:0;top:0;width:100%;pointer-events:none}
-.stack .page *{transition-duration:.3s}.stack #services{padding-top:120px;padding-bottom:104px}.stack #about{padding-bottom:84px}.stack #why{overflow:visible!important}.stack #why{padding-bottom:0}.stack #why .act:first-child{-webkit-mask-image:linear-gradient(#0000,#000 90px);mask-image:linear-gradient(#0000,#000 90px)}.stack #why .act:last-child{padding-bottom:120px;-webkit-mask-image:linear-gradient(#000 calc(100% - 130px),#0000);mask-image:linear-gradient(#000 calc(100% - 130px),#0000)}.stack .act{background:none;flex-shrink:0}.stack .reasons{min-height:660px}.stack #why .act:first-child{padding-top:110px}.stack h1 span{overflow:visible}.stack #services .top p{text-shadow:0 0 10px #4a1f78,0 0 3px #4a1f78}
+.stack #services{padding-top:120px;padding-bottom:104px}.stack #about{padding-bottom:84px}.stack #why{overflow:visible!important}.stack #why{padding-bottom:0}.stack #why .act:first-child{-webkit-mask-image:linear-gradient(#0000,#000 90px);mask-image:linear-gradient(#0000,#000 90px)}.stack #why .act:last-child{padding-bottom:120px;-webkit-mask-image:linear-gradient(#000 calc(100% - 130px),#0000);mask-image:linear-gradient(#000 calc(100% - 130px),#0000)}.stack .act{background:none;flex-shrink:0}.stack .reasons{min-height:660px}.stack #why .act:first-child{padding-top:110px}.stack h1 span{overflow:visible}.stack #services .top p{text-shadow:0 0 10px #4a1f78,0 0 3px #4a1f78}
 html:not(.stack) #stops,html:not(.stack) .more{display:none!important}
 /* Phones and tablets: the five stops at the side and the arrow to the next page. */
 #stops{position:fixed;z-index:3;right:max(14px,calc(var(--gut)*.28));top:50%;translate:0 -50%;display:flex;flex-direction:column;align-items:center}
@@ -61,7 +61,7 @@ header{position:fixed;z-index:5;inset:0 0 auto;display:flex;align-items:center;p
 .spots{position:absolute;left:0;top:0;width:0;height:0}.spots a{position:absolute;left:0;top:0;z-index:1;white-space:nowrap;text-decoration:none;font-weight:600;font-size:16px;line-height:1;padding:12px 18px;border-radius:24px;background:#fff;color:#0b1550;box-shadow:0 6px 22px #07104066;opacity:0;pointer-events:none;will-change:transform}
 .spots a::before{content:"";position:absolute;left:50%;top:0;width:min(24vw,260px);height:min(30svh,250px);translate:-50% 0;z-index:-1}
 .spots a::after{content:"";position:absolute;left:50%;bottom:-6px;width:14px;height:14px;translate:-50% 0;rotate:45deg;background:inherit}
-.spots a.near{pointer-events:auto}.spots a:hover,.spots a:focus-visible{background:var(--green);color:var(--ink)}
+.spots a.near{pointer-events:auto}.spots a:focus-visible{background:var(--green);color:var(--ink)}@media(hover:hover){.spots a:hover{background:var(--green);color:var(--ink)}}
 .lead{color:var(--soft);margin:20px 0 28px;max-width:32em;text-shadow:0 0 14px var(--ink),0 0 5px var(--ink)}
 .acts{display:flex;flex-wrap:wrap;gap:12px}
 .foot{grid-row:2;grid-column:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:14px;color:#ffffffd9;text-shadow:0 0 8px #071040}.foot span{display:inline-flex;align-items:center;gap:9px}.foot span+span{margin-left:18px;padding-left:18px;border-left:1.5px solid #ffffff59}.foot svg{color:#7ff0cc}
@@ -129,3 +129,16 @@ header{position:fixed;z-index:5;inset:0 0 auto;display:flex;align-items:center;p
 .lang{text-decoration:none;font-weight:600;font-size:16px;padding:10px 14px;text-shadow:0 0 10px var(--ink);z-index:2}.lang:hover{color:var(--green)}
 @media(max-width:1060px){.bar{display:none}#burger{display:block}}
 @media(max-width:400px){header .mark{font-size:18px;gap:8px}.lang{padding:10px 8px}}
+
+/* The balance sheets page: every year is a sheet of paper. */
+.sheets main{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:1fr auto;gap:0 40px;padding:120px var(--gut) 0;align-items:center}
+.sheets h1{font-size:clamp(50px,6.4vw,108px)}.sheets .say{padding-bottom:40px}.sheets .say>p{margin-top:16px;max-width:27em;text-shadow:0 0 12px #06222e}
+.sheets .art{height:min(64svh,600px)}.sheets .bar a[aria-current]{background:none}
+#years{list-style:none;display:flex;flex-wrap:wrap;gap:18px;margin:30px 0 32px;padding:0}
+.paper{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;width:164px;min-height:196px;padding:46px 18px 16px;border-radius:6px 26px 6px 6px;background:linear-gradient(225deg,#c4d6f2 26px,#fff 27px);color:#0b1550;text-decoration:none;box-shadow:0 12px 26px #04202d59;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.paper::before{content:"";position:absolute;left:18px;right:54px;top:22px;height:44px;background:linear-gradient(var(--green) 0 6px,#0000 0 17px,#cbd6f1 0 22px,#0000 0 33px,#cbd6f1 0 38px,#0000 0)}
+.paper b{font:800 60px/.9 var(--big)}.paper span{font-size:15px;font-weight:600;line-height:1.35}
+a.paper span{align-self:flex-start;padding:7px 12px;border-radius:18px;background:var(--green);color:var(--ink)}
+.soon{width:230px}.soon b{font-size:44px}.soon span{color:#46538a;font-weight:500}
+@media(hover:hover){a.paper:hover{transform:translateY(-8px) rotate(-1.5deg)}}
+@media(max-width:800px){.sheets main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:76px 20px 0;gap:0}.sheets .art{order:-1;height:min(36svh,300px)}.sheets .say{align-self:start;padding:24px 0 34px}.sheets h1{font-size:54px}#years{gap:14px;margin:22px 0 26px}#years li{width:calc(50% - 7px)}.paper{width:100%;min-height:186px}#years .soon{width:100%;min-height:168px;padding-top:80px}.sheets header{padding-top:10px;padding-bottom:10px;background:#0b3b52d9;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}

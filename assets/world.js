@@ -159,19 +159,27 @@ const at = (o, v) => { const n = min(4, floor(v)); return mix(o.marks[n], o.mark
 function air(ctx, o) {
   g = ctx; t = o.t; town.begin(g, t); const end = o.marks[5], s = g.createLinearGradient(0, -o.top, 0, end - o.top);
   for (const [v, c] of down) s.addColorStop(min(1, at(o, v) / end), c); g.fillStyle = s; g.fillRect(0, 0, o.W, o.h);
-  const r = seed(21); for (let i = 0; i < 420; i++) { const x = r() * o.W, y = r() * end - o.top, z = r(); if (y < 0 || y > o.h) continue; const v = (y + o.top) / end * 5, a = v < .6 ? .5 : v < 1.8 ? .12 : v < 4.2 ? 1 : .25; R(`rgba(255,255,255,${a * (.25 + .6 * z) * (.6 + .4 * sin(t * 1.8 + i))})`, x, y, 1 + z * 1.7, 1 + z * 1.7); }
+  const r = seed(21); for (let i = 0; i < 420; i++) { const x = r() * o.W, y = r() * end - o.top, z = r(); if (y < 0 || y > o.h) continue; const v = (y + o.top) / end * 5, a = v < .6 ? .5 : v < 1.8 ? .12 : v < 4.2 ? 1 : .25; R(`rgba(255,255,255,${a * (.2 + .5 * z)})`, x, y, 1 + z * 1.7, 1 + z * 1.7); }
   for (let i = 0; i < 12; i++) { const y = at(o, 1.12 + i * .1) - o.top; if (y < -80 || y > o.h + 80) continue; const w = o.W + 340; cloud(((i * 263 + t * (5 + i % 3 * 3)) % w) - 170, y, .75 + i % 3 * .35, `rgba(255,255,255,${.3 - i * .016})`); }
   ribbon(o);
 }
+// A calm arch of a few lines over the planet. The lines never cross, so they stay lines.
+function arch(ctx, time) {
+  g = ctx; const [x, y, r] = C, k = (u, a) => r * (1.43 + .03 * sin(a * 2 - time * .22) + u * (.105 + .035 * sin(a * 1.7 + time * .14)));
+  g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,236,246,.5)'; g.lineWidth = 1.5; g.beginPath();
+  for (let n = 0; n < 11; n++) for (let i = 0; i <= 44; i++) { const a = PI * (.92 + i / 44 * 1.16), q = k(n / 5 - 1, a); i ? g.lineTo(x + q * cos(a), y + q * sin(a)) : g.moveTo(x + q * cos(a), y + q * sin(a)); } g.stroke();
+  for (let n = 1; n < 11; n += 3) { const p = (time * .045 + n * .29) % 1; g.strokeStyle = `rgba(255,255,255,${.9 * sin(p * PI)})`; g.lineWidth = 2.2; g.beginPath(); for (let i = 0; i <= 6; i++) { const a = PI * (1 + p) + i * .018, q = k(n / 5 - 1, a); g.lineTo(x + q * cos(a), y + q * sin(a)); } g.stroke(); }
+  g.restore();
+}
 function ribbon(o) {
   const a = o.marks[1] - 150, b = at(o, 4.62), y0 = max(a, o.top - 20), y1 = min(b, o.top + o.h + 20); if (y0 >= y1) return;
-  const X = (u, y) => o.W * (.5 + .4 * sin(y / 310 + t * .1) * sm((b - y) / 500) + u * (.05 + .3 * abs(sin(y / 430 - t * .09 + .6))) * cos(y / 270 + u * .5));
+  const X = (u, y) => o.W * (.5 + .4 * sin(y / 310 + t * .1) * sm((b - y) / 500) + u * (.15 + .07 * sin(y / 430 - t * .09 + .6)));
   const gap = at(o, 3.97), fade = y => sm((y - a) / 260) * sm((b - y) / 260) * sm((abs(y - gap) - 45) / 200), c = g.createLinearGradient(0, -o.top, 0, o.marks[5] - o.top);
   [[1, '255,225,205', 0], [1.35, '255,205,235', .55], [2.1, '150,255,220', .55], [3, '110,190,255', .5], [3.75, '110,195,255', .4], [3.92, '110,200,255', 0], [4.02, '110,200,255', 0], [4.3, '110,220,255', .5], [4.45, '120,255,250', .6], [4.62, '120,255,250', 0]].forEach(([v, q, k]) => c.addColorStop(at(o, v) / o.marks[5], `rgba(${q},${k})`));
-  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round'; const N = 22;
+  g.save(); g.lineCap = g.lineJoin = 'round'; const N = 13;
   for (let n = 0; n < N; n++) {
-    const u = n / (N - 1) * 2 - 1; g.strokeStyle = c; g.lineWidth = 1.2; g.beginPath(); for (let y = floor(y0 / 14) * 14; y <= y1 + 14; y += 14) g.lineTo(X(u, y), y - o.top); g.stroke();
-    const go = (t * (70 + 30 * sin(n * 7)) + n * 171) % 760; for (let y = floor((y0 - go) / 760) * 760 + go; y < y1; y += 760) { if (y < y0 - 60 || y < a) continue; g.strokeStyle = `rgba(255,255,255,${.8 * fade(y)})`; g.lineWidth = 2; g.beginPath(); for (let k = 0; k <= 5; k++) g.lineTo(X(u, y + k * 10), y + k * 10 - o.top); g.stroke(); }
+    const u = n / (N - 1) * 2 - 1; g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath(); for (let y = floor(y0 / 14) * 14; y <= y1 + 14; y += 14) g.lineTo(X(u, y), y - o.top); g.stroke();
+    const go = (t * (42 + 12 * sin(n * 7)) + n * 171) % 760; if (n % 2) continue; for (let y = floor((y0 - go) / 760) * 760 + go; y < y1; y += 760) { if (y < y0 - 60 || y < a) continue; g.strokeStyle = `rgba(255,255,255,${.8 * fade(y)})`; g.lineWidth = 2; g.beginPath(); for (let k = 0; k <= 5; k++) g.lineTo(X(u, y + k * 10), y + k * 10 - o.top); g.stroke(); }
   }
   g.restore();
 }
@@ -194,7 +202,7 @@ function sky(ctx, id, W, H, time, hills, land = H) {   // land = where the groun
   for (const [q, y, f, p] of [[h1, .84, .0034, 0], [h2, .93, .0052, 2]]) { g.fillStyle = q; g.beginPath(); g.moveTo(0, land + 4); for (let x = 0; x <= W + 40; x += 40) g.lineTo(x, land - min(H, 820) * (1 - y) - 34 * (sin(x * f + p) + .5 * sin(x * f * 2.3))); g.lineTo(W + 40, land + 4); g.fill(); }
 }
 return {
-  service, sky, air, mist, planet, places, base,
+  service, sky, air, arch, mist, planet, places, base,
   // Where the label of a place goes: [x, y, visible 0..1, angle]
   spot(id, W, small) { const p = places.find(q => q.id === id), A = ((p.a * PI / 180 + ang + PI) % T + T) % T - PI, r = C[2] * (1 + (p.h * p.s + (small ? 70 : 50)) / U), x = C[0] + r * sin(A); return [x, C[1] - r * cos(A), small ? sm((.5 - abs(A)) / .14) : sm((1.02 - abs(A)) / .12) * sm((x - W * .5) / 50) * sm((W - 90 - x) / 50), A]; },
   aim(id) { aim = -places.find(p => p.id === id).a * PI / 180; }, push(px) { ang += px / C[2]; aim = null; }, fling(v) { spin = max(-2, min(2, v / C[2])); },
