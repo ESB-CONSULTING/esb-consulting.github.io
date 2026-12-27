@@ -35,14 +35,12 @@ main{padding:140px var(--gut) 60px}
 <script>
 {
 const folder = '', first = 2022, now = new Date().getFullYear();
-// Until 2023.pdf is uploaded, 2023 opens the copy on the current website.
-const older = { 2023: 'https://esbconsulting.gr/balance-sheet-2023' };
 const years = Array.from({ length: now - first + 1 }, (_, i) => now - i);
 Promise.all(years.map(async y => {
   try { const r = await fetch(folder + y + '.pdf', { method: 'HEAD' }); if (r.ok) return [y, folder + y + '.pdf']; } catch (e) {}
-  return older[y] ? [y, older[y]] : null;
+  return null;
 })).then(all => {
-  document.getElementById('years').innerHTML = all.filter(Boolean).map(([y, link]) => `<li><a href="${link}"><b>${y}</b><span>Open</span></a></li>`).join('');
+  document.getElementById('years').innerHTML = all.filter(Boolean).map(([y, link]) => `<li><a href="${link}"><b>${y}</b><span>Open</span></a></li>`).join('') || '<li style="padding:26px 0;font-size:20px">Balance sheets will be published here soon.</li>';
 });
 }
 </script>

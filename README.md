@@ -27,7 +27,7 @@ The folders `aboutus`, `our-services-esb-4-0`, `why-choose-us-esb` and `contact-
 ## Before esbconsulting.gr moves here
 
 1. Proofread the Greek text.
-2. Upload `2023.pdf` as described above. Until then, 2023 opens the copy on the current website, which will stop working after the move.
+2. Upload `2023.pdf` as described above. Until then, the page says that balance sheets are coming soon.
 3. In the repository, open Settings, then Pages. Publish from the `main` branch and enter the domain.
 4. Update the DNS records with your domain provider. Keep the email (MX) records unchanged.
 
