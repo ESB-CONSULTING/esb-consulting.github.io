@@ -5,7 +5,7 @@
 @font-face{font-family:"Sofia Sans Extra Condensed";src:url(fonts/sofia-sans-extra-condensed-greek.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0370-03FF,U+1F00-1FFF;}
 :root{color-scheme:dark;--green:#1fd59d;--ink:#01020c;--soft:#dfe6ff;--gut:clamp(20px,6vw,100px);--big:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--ink)}
+html{background:var(--ink);overscroll-behavior-y:none}main{overflow:clip}
 body{margin:0;min-height:100svh;color:#fff;font:400 18px/1.55 Geologica,"Segoe UI",sans-serif;overflow-x:clip}
 a{color:inherit}h1,h2,h3,p,ul{margin:0}button{font-family:inherit}
 h1{font:800 clamp(50px,7.4vw,122px)/.93 var(--big);text-transform:uppercase;text-wrap:balance;outline:0;text-shadow:0 0 30px #01020c99}
@@ -19,6 +19,17 @@ h1:focus,h1:focus-visible{outline:0}
 .page{position:fixed;inset:0;height:100svh;overflow:hidden;visibility:hidden;padding:110px var(--gut) 40px}
 .page:not(.on),.page:not(.on) *{pointer-events:none}
 .page.on{position:relative;inset:auto;height:auto;min-height:100svh;overflow:clip;visibility:visible}
+.page.ready h1 b,.page.ready .up,.page.ready .up *{transition:none!important}
+.page.leaving{visibility:visible;height:auto;min-height:100svh;bottom:auto}
+/* The five stops at the side and the arrow to the next page. */
+#stops{position:fixed;z-index:3;right:max(14px,calc(var(--gut)*.28));top:50%;translate:0 -50%;display:flex;flex-direction:column;align-items:center}
+#stops a{display:grid;place-items:center;width:30px;height:28px;position:relative}#stops a::before{content:"";width:10px;height:10px;border-radius:9px;background:#fff;box-shadow:0 0 0 2px #0b155099;transition:height .4s,background .4s}
+#stops [aria-current]::before{height:24px;background:var(--green)}#stops a:hover::before{background:var(--green)}
+#stops span{position:absolute;right:34px;white-space:nowrap;padding:7px 13px;border-radius:16px;background:#fff;color:#0b1550;font-size:15px;font-weight:600;line-height:1;opacity:0;pointer-events:none;transition:opacity .2s}#stops a:hover span,#stops a:focus-visible span{opacity:1}
+#more{position:fixed;z-index:3;right:calc(max(14px,var(--gut)*.28) - 7px);top:calc(50% + 82px);width:44px;height:44px;padding:0;border:0;border-radius:24px;background:#0b1550cc;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:600}#more[hidden]{display:none}#more span{display:none}
+#more svg{width:20px;height:20px;animation:nod 1.8s ease-in-out infinite}#more:hover{background:var(--green);color:var(--ink)}@keyframes nod{50%{translate:0 4px}}
+@media(max-width:800px){#stops{right:0}#stops a{width:18px;height:22px}#stops a::before{width:7px;height:7px}#stops [aria-current]::before{height:18px}#stops span{display:none}
+#more{display:none}#more.first{display:flex;top:auto;bottom:max(14px,env(safe-area-inset-bottom));right:auto;left:50%;translate:-50% 0;width:auto;padding:0 18px}#more.first span{display:inline}}
 .page h1 span{display:inline-block;overflow:clip;overflow-clip-margin:4px;vertical-align:top}.page h1 b{display:inline-block;font-weight:800;transform:translateY(110%)}
 .page.in h1 b{transform:none;transition:transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--n)*55ms)}
 .up{opacity:0;transform:translateY(24px)}.page.in .up{opacity:1;transform:none;transition:opacity .7s .35s,transform .7s .35s}

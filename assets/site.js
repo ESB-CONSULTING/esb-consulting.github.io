@@ -47,14 +47,15 @@ function place(k, u, v, t) {
   if (k === 'home') { const c = world.frame(); return [c[0] + p[0] * c[2], c[1] + p[1] * c[2]]; }
   if (filmOf(k) >= 0) { const b = world.base(options(k, t)), z = b[2] * 268; return [b[0] + p[0] * z, b[1] + (p[1] - .98) * z]; }
   const id = k, a = arts[id];
-  return [a[0] + p[0] * a[2], a[1] + p[1] * a[2] - (id === page ? scrollY : 0)];
+  return [a[0] + p[0] * a[2], a[1] + p[1] * a[2] - down(id)];
 }
-const options = (id, t) => { const a = arts[id]; return { W, H, small, t, tx, art: [a[0], a[1] - (id === page ? scrollY : 0), a[2]] }; };
+const down = id => id === page ? scrollY : go && go.slide && id === go.from ? go.y0 : 0;   // how far a page is scrolled
+const options = (id, t) => { const a = arts[id]; return { W, H, small, t, tx, art: [a[0], a[1] - down(id), a[2]] }; };
 const film = (f, t, layer) => world.service(g, f.id, options(f.id, t), layer);
 function globe(t, beam) {
-  world.planet(g, { W, H, small, t, floor: room, scroll: page === 'home' ? scrollY : 0, beams: beam, held: spun !== null, over: look !== null, look: look === null ? null : films[look].id, still: still.matches });
+  world.planet(g, { W, H, small, t, floor: room, scroll: down('home'), beams: beam, held: spun !== null, over: look !== null, look: look === null ? null : films[look].id, still: still.matches });
   const b = small ? g.createLinearGradient(0, 0, 0, H * .62) : g.createLinearGradient(0, H * .4, W * .56, H * .3); b.addColorStop(0, 'rgba(10,18,84,.62)'); b.addColorStop(small ? .7 : .55, 'rgba(10,18,84,.4)'); b.addColorStop(1, 'rgba(10,18,84,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
-  names.forEach((a, n) => { const [x, y, o] = world.spot(films[n].id, W, small), w = a.offsetWidth / 2, X = max(w + 8, min(W - w - 8, x)); a.style.transform = `translate(${X - w}px,${y - 20 + scrollY}px)`; a.style.opacity = go ? 0 : o; a.classList.toggle('near', o > .5 && !go); });
+  names.forEach((a, n) => { const [x, y, o] = world.spot(films[n].id, W, small), w = a.offsetWidth / 2, X = max(w + 8, min(W - w - 8, x)); a.style.transform = `translate(${X - w}px,${y - 20 + down('home')}px)`; a.style.opacity = go && !go.slide ? 0 : o; a.classList.toggle('near', o > .5 && !go); });
 }
 function night(c, t) {
   const b = g.createRadialGradient(W * .6, H * .5, 0, W * .6, H * .5, max(W, H) * .75);
@@ -69,7 +70,7 @@ function shade(a) {
   b.addColorStop(small ? 1 : 0, `rgba(4,8,44,${.74 * a})`); b.addColorStop(small ? 0 : 1, 'rgba(4,8,44,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
 }
 function scene(id, t, age) {
-  const n = filmOf(id), beam = go ? null : under;
+  const n = filmOf(id), beam = go && !go.slide ? null : under;
   if (n >= 0) { film(films[n], t, 0); if (beam) beam(); film(films[n], t, 1); shade(sm(age / .8)); return; }
   if (id === 'home') return globe(t, beam);
   backdrop(id, t); if (id === 'about') { if (beam) beam(); paintTown(t); }
@@ -84,6 +85,7 @@ function draw(ms) {
   while (waves.length && ms - waves[0].t > 2600) waves.shift();
   g.globalCompositeOperation = 'source-over';
   let ring = null, A = key(page), B = null, m = 0;
+  if (go && go.slide) return slide(ms, t);
   if (go) {
     const x = min(1, (ms - go.at) / go.ms), n = filmOf(go.to), e = sm(x);
 const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x, W / 2, near), py = mix(go.y, H / 2, near), z = go.from === 'home' && n >= 0 ? 1 + e * e * 1.8 : 1;
@@ -102,9 +104,23 @@ const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x
   else {
     // Behind the drawings, but in front on the plain pages.
     under = () => beams(A, B, m, ring, t, ms); scene(page, t, still.matches ? 9 : (ms - since) / 1000);
-    if (page !== 'about' && page !== 'home' && filmOf(page) < 0) under();
+    if (front(page)) under();
   }
 }
+const front = id => id !== 'about' && id !== 'home' && filmOf(id) < 0;
+// Scrolling to the next page: both pages move together while the beams stay and change shape.
+function slide(ms, t) {
+  const x = min(1, max(0, (ms - go.at) / go.ms)), e = x < .5 ? 4 * x * x * x : 1 - pow(2 - 2 * x, 3) / 2, d = go.dir, off = go.off = [-d * e * H, d * (1 - e) * H];
+  $(go.from).style.transform = `translateY(${off[0] - go.y0}px)`; $(go.to).style.transform = `translateY(${off[1]}px)`;
+  [go.from, go.to].forEach((id, n) => {
+    const y = off[n]; if (abs(y) > H - 1) return;
+    g.save(); g.beginPath(); g.rect(0, y, W, H); g.clip(); g.translate(0, y);
+    under = () => { g.save(); g.translate(0, -y); beams(key(go.from), key(go.to), sm(x), null, t, ms); g.restore(); };
+    scene(id, t, 9); if (front(id)) under(); g.restore();
+  });
+  if (x >= 1) { tidy(); since = ms - 9000; }
+}
+function tidy() { if (go && go.slide) { $(go.from).style.transform = $(go.to).style.transform = ''; $(go.from).classList.remove('leaving', 'in'); $(go.to).classList.remove('ready'); } go = null; }
 function beams(A, B, m, ring, t, ms) {
   const a0 = shape[A], b0 = B && shape[B], c = (b0 ? a0.c.map((a, j) => mix(a, b0.c[j], m)) : ring ? a0.c.map(a => mix(a, 170, m * .4)) : a0.c).map(floor);
   const al = mix(a0.a || 1, b0 ? b0.a || 1 : 1, m), sp = mix(a0.s || 1, b0 ? b0.s || 1 : 1, m), lens = still.matches ? 1 : sm((ms - born) / 2400);
@@ -130,19 +146,59 @@ function beams(A, B, m, ring, t, ms) {
 }
 // ---------- Changing page ----------
 const homeTitle = document.title;
-let tapX = null, tapY = null;
+let tapX = null, tapY = null, turnTo = 0;
+// ---------- Scrolling from page to page ----------
+const route = ['home', 'services', 'why', 'about', 'contact'], stops = all('#stops a'), more = $('more');
+// A service leads to the next service; after the last one the route goes on.
+function beside(d) {
+  const n = filmOf(page); if (n >= 0) return n + d < 0 ? 'services' : n + d > 5 ? 'why' : films[n + d].id;
+  return route[route.indexOf(page) + d];
+}
+function travel(d) { const to = beside(d); if (!to || go) return; turnTo = d; location.hash = to; }
+function mark() {
+  const at = route.indexOf(filmOf(page) >= 0 ? 'services' : page), to = beside(1);
+  stops.forEach((a, n) => n === at ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  more.hidden = !to; if (to) { more.setAttribute('aria-label', $(to).dataset.title); more.firstElementChild.textContent = $(to).dataset.title; } more.classList.toggle('first', page === 'home');
+}
+more.onclick = () => travel(1);
+stops.forEach((a, n) => a.addEventListener('click', () => { const at = route.indexOf(filmOf(page) >= 0 ? 'services' : page); if (n !== at) turnTo = n > at ? 1 : -1; }));
+const atEdge = (d, near = 3) => d > 0 ? scrollY + innerHeight >= document.documentElement.scrollHeight - near : scrollY <= near;
+const shut = () => $('sheet').classList.contains('show');
+let push = null, wheeled = 0, rest = 0;
+addEventListener('wheel', e => {
+  if (e.ctrlKey || shut()) return;
+  const now = e.timeStamp, d = Math.sign(e.deltaY); if (!d || abs(e.deltaX) > abs(e.deltaY)) return;
+  // One push of the wheel or trackpad turns one page, and only if it starts at the edge of the page.
+  if (!push || now - wheeled > 180 || push.d !== d) push = { d, edge: atEdge(d, 100), sum: 0, done: now < rest ? now : 0 };
+  wheeled = now; push.sum += abs(e.deltaY) * (e.deltaMode ? 30 : 1);
+  if (push.edge && !push.done && !go && push.sum > 40) { push.done = now; rest = now + 1500; travel(d); }
+}, { passive: true });
+let from0 = null;
+addEventListener('touchstart', e => { from0 = e.touches.length > 1 || shut() || e.target.closest('#hold') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, up: atEdge(-1, 100), down: atEdge(1, 100) }; }, { passive: true });
+addEventListener('touchend', e => {
+  if (!from0) return; const dx = e.changedTouches[0].clientX - from0.x, dy = e.changedTouches[0].clientY - from0.y, d = dy < 0 ? 1 : -1;
+  if (abs(dy) > 55 && abs(dy) > abs(dx) * 1.4 && (d > 0 ? from0.down : from0.up)) travel(d); from0 = null;
+}, { passive: true });
+addEventListener('keydown', e => {
+  const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]; if (!d || shut() || (e.key === ' ' && e.target.closest('a,button'))) return;
+  if (atEdge(d) && !e.repeat) { e.preventDefault(); travel(d); }
+});
 function open(id, first) {
   if (!$(id)?.classList.contains('page')) id = 'home';
+  const way = turnTo; turnTo = 0;
   if (id === page) return;
+  if (go) tidy();
   const from = page, now = performance.now(), quick = first || still.matches, before = from && key(from), y = scrollY;
   $('sheet').classList.remove('show'); $('burger').setAttribute('aria-expanded', false); $('burger').textContent = $('burger').dataset.open;
-  for (const p of pages) p.classList.remove('in', 'on');
-  page = id; $(id).classList.add('on'); scrollTo(0, 0); size();
-  if (!quick) { const a = arts[from] || [W / 2, H / 2]; go = { from, to: id, look: before, at: now, ms: from === 'home' && filmOf(id) >= 0 ? 1500 : 1250, x: tapX ?? a[0], y: tapY ?? a[1] }; bend = null; }
+  const glide = way && !quick;   // the old page stays in view while it moves away, the new one arrives complete
+  for (const p of pages) { if (glide && p.id === from) p.classList.add('leaving'); else p.classList.remove('in'); p.classList.remove('on'); }
+  page = id; $(id).classList.add('on'); if (glide) $(id).classList.add('ready', 'in'); scrollTo(0, way < 0 ? document.documentElement.scrollHeight : 0); size(); mark();
+  if (!quick && way) { go = { slide: 1, from, to: id, dir: way, y0: y, at: now, ms: 1050, off: [0, way * H] }; bend = null; $(from).style.transform = `translateY(${-y}px)`; $(id).style.transform = `translateY(${way * H}px)`; }
+  else if (!quick) { const a = arts[from] || [W / 2, H / 2]; go = { from, to: id, look: before, at: now, ms: from === 'home' && filmOf(id) >= 0 ? 1500 : 1250, x: tapX ?? a[0], y: tapY ?? a[1] }; bend = null; }
   else since = now;
   tapX = tapY = null;
   const reveal = () => { if (page === id) { $(id).classList.add('in'); if (!first) $(id).querySelector('h1').focus({ preventScroll: true }); } };
-  quick ? requestAnimationFrame(() => requestAnimationFrame(reveal)) : setTimeout(reveal, go.ms * .72);
+  quick ? requestAnimationFrame(() => requestAnimationFrame(reveal)) : setTimeout(reveal, go.ms * (way ? .3 : .72));
   document.querySelectorAll('.lang').forEach(a => { a.hash = id === 'home' ? '' : id; });
   document.title = id === 'home' ? homeTitle : $(id).dataset.title + ' – ESB 4.0';
   const n = filmOf(id), tab = n >= 0 ? 'services' : id;
@@ -207,7 +263,7 @@ tabs.forEach((b, n) => { b.onclick = () => tell(n); });
 function paintTown(t) {
   const now = performance.now(), a = about.querySelector('.art').getBoundingClientRect(); if (now > wait && !still.matches) { move(1); wait = now + 2300; }
   if (held === null) pull *= .995;
-  town.draw(g, { W, H, box: { x: a.left, y: a.top, w: a.width, h: a.height }, small, t, view, words: sets[view][1], active, drift: 520 * sin(t * .13) + pull, font: 'Geologica, sans-serif', still: still.matches });
+  town.draw(g, { W, H, box: { x: a.left, y: a.top - (go && go.slide ? go.off[page === 'about' ? 1 : 0] : 0), w: a.width, h: a.height }, small, t, view, words: sets[view][1], active, drift: 520 * sin(t * .13) + pull, font: 'Geologica, sans-serif', still: still.matches });
 }
 about.addEventListener('pointermove', e => {
   if (held !== null && view === 2 && !small) { pull = max(-1300, min(1300, pull - e.movementX * 1.7)); return; }
