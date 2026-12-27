@@ -30,7 +30,7 @@ main{padding:140px var(--gut) 60px}
   <h1>Ισολογισμοί</h1>
   <!-- Nothing to edit here. Upload a PDF named with its year, such as 2024.pdf, into the balance-sheets folder and it appears by itself. -->
   <ul id="years" aria-live="polite"></ul>
-  <a class="btn" href="../index.html">Επιστροφή στην ιστοσελίδα</a>
+  <a class="btn" href="../index.html">Πίσω στην αρχική</a>
 </main>
 <script>
 {
@@ -40,7 +40,7 @@ Promise.all(years.map(async y => {
   try { const r = await fetch(folder + y + '.pdf', { method: 'HEAD' }); if (r.ok) return [y, folder + y + '.pdf']; } catch (e) {}
   return null;
 })).then(all => {
-  document.getElementById('years').innerHTML = all.filter(Boolean).map(([y, link]) => `<li><a href="${link}"><b>${y}</b><span>Άνοιγμα</span></a></li>`).join('') || '<li style="padding:26px 0;font-size:20px">Οι ισολογισμοί θα αναρτηθούν εδώ σύντομα.</li>';
+  document.getElementById('years').innerHTML = all.filter(Boolean).map(([y, link]) => `<li><a href="${link}"><b>${y}</b><span>Άνοιγμα</span></a></li>`).join('') || '<li style="padding:26px 0;font-size:20px">Οι ισολογισμοί θα ανέβουν εδώ σύντομα.</li>';
 });
 }
 </script>
