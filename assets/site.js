@@ -1,0 +1,231 @@
+{
+// ---------- Services. To use a real video, put its file name in "video", e.g. 'films/esg.mp4'. ----------
+const films = [
+  { id: 'esg', video: '', focus: .5 },
+  { id: 'policy', video: '', focus: .6 },
+  { id: 'business', video: '', focus: .7 },
+  { id: 'communication', video: '', focus: .5 },
+  { id: 'regulation', video: '', focus: .72 },
+  { id: 'events', video: '', focus: .52 }
+];
+const root = document.documentElement.dataset.root;
+const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
+for (const f of films) f.name = $(f.id).dataset.title;
+all('.page h1').forEach(h => { const w = h.textContent.split(' '); h.setAttribute('aria-label', h.textContent); h.innerHTML = w.map((x, n) => `<span aria-hidden="true"><b style="--n:${n}">${x}</b></span>`).join(' '); });
+
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const { sin, cos, PI, min, max, floor, hypot, pow, abs } = Math, mix = (a, b, m) => a + (b - a) * m;
+const sm = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };
+for (const f of films) {
+  f.img = new Image(); f.img.onload = () => { f.pic ||= f.img; if (still.matches) draw(4000); }; f.img.src = `${root}films/${f.id}.jpg`;
+  if (f.video) { const v = f.clip = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: root + f.video }); v.addEventListener('playing', () => { f.pic = v; }); }
+}
+
+// ---------- The beams: the same lines, a new shape for every page ----------
+let hold = 0, pressed = false, turn = 0, tilt = -.35, spin = .003;
+// u = which line, v = position along it (both -1..1), t = time. wide: spans the whole screen, else it fits the page's .art box.
+const env = [[-1, -.62], [0, .14], [1, -.62], [1, .62], [-1, .62], [-1, -.62], [1, -.62]];
+const globe = (lon, lat) => { const x = cos(lat) * sin(lon + turn), z = cos(lat) * cos(lon + turn), y = sin(lat); return [x, y * cos(tilt) - z * sin(tilt), y * sin(tilt) + z * cos(tilt)]; };
+const shape = {
+  home: { wide: 1, a: .7, s: .4, c: [60, 105, 255], f: (u, v, t) => [v * 1.15, sin(v * 2.6 + t * .3) * .42 + u * .55 * sin(v * 2.1 - t * .24 + .7)] },
+  services: { wide: 1, a: .8, s: .7, c: [31, 213, 157], f: (u, v, t) => [v * 1.15, -.5 + sin(v * 3.4 - t * .35) * .3 + u * .34 * sin(v * 2.4 + t * .22)] },
+  esg: { c: [90, 255, 190], f: (u, v, t) => { const e = max(0, -.55 - v), s = max(0, v - .45); return [u * .42 + e * -2.1 + u * s * s * 4.2 + .02 * sin(v * 9 - t * 2 + u * 17), v * 1.05 + e * .85 - s * s * .5 * (1 + sin(u * 23)) * .8]; } },
+  policy: { c: [90, 150, 255], f: (u, v, t) => { const k = 1 - sm((v + 1) / 1.25); return [v * 1.1, u * (.035 + .95 * k) + .07 * k * sin(v * 5 + u * 8 + t * .6)]; } },
+  business: { c: [120, 255, 250], f: (u, v, t) => { const q = (v + 1) / 2; return [v * 1.05, .78 - pow(q, 2.3) * 1.6 * (.35 + .65 * (u + 1) / 2) + .025 * sin(q * 9 - t + u * 5)]; } },
+  communication: { c: [80, 170, 255], f: (u, v, t) => { const r = .1 + .92 * (u + 1) / 2 + .02 * sin(t * 1.6 - u * 9); return [r * cos(v * PI), r * sin(v * PI)]; } },
+  regulation: { c: [31, 240, 175], f: (u, v, t) => { const k = (1 - sm((v + .75) / 1.1)) * (1 - hold); return [v * 1.1 + k * .22 * cos(v * 8 + u * 11 + t * .4), u * .72 + k * .5 * sin(v * 7 + u * 9 + t * .5)]; } },
+  events: { c: [140, 160, 255], f: (u, v, t) => { const a = u * PI + t * .08, b = a + 2.25, q = (v + 1) / 2, p = 1 - q; return [(p * p * cos(a) + q * q * cos(b)) * 1.05, (p * p * sin(a) + q * q * sin(b)) * .8]; } },
+  why0: { c: [31, 213, 157], f: (u, v, t) => { const z = (u + 1) * 1.4999, j = floor(z), w = z - j - .5, q = 1 - sm((v + 1.1) / 1.8); return [v * 1.1, (j - 1) * .85 * q + w * (.09 + .3 * q) + .2 * sin(v * 5 - t * .6 + j * 2.1) * (1 - q * .7)]; } },
+  why1: { c: [80, 150, 255], f: (u, v, t) => { if (floor((u + 1) * 21.9) % 3) return [v * 1.1, u * .72 * pow(cos(v * PI / 2), .9)]; const r = .1 + .3 * abs(u) + .015 * sin(t * 2 + u * 6), a = v * PI + t * .3; return [r * cos(a) + .16 * sin(t * .5), r * sin(a)]; } },
+  why2: { c: [150, 120, 255], f: (u, v, t) => { const s = (v + 1) * 2.5, k = floor(min(4.99, s)), st = k + sm((s - k - .55) / .45); return [v * 1.08, .72 - st * .29 + u * .16 + .012 * sin(v * 8 - t * 2)]; } },
+  about: { a: .8, c: [50, 170, 235], f: (u, v, t) => { const n = floor((u + 1) * 21.99); const p = n % 2 ? globe(u * PI, v * PI / 2) : globe(v * PI, u * 1.35); return [p[0] * .98, p[1] * .98, p[2]]; } },
+  contact: { c: [31, 213, 175], f: (u, v, t) => { const d = (v + 1) * 3, i = min(5, floor(d + 1e-6)), q = d - i, k = .74 + .26 * (u + 1) / 2; return [mix(env[i][0], env[i + 1][0], q) * k + .02 * sin(t + u * 3), mix(env[i][1], env[i + 1][1], q) * k + .035 * sin(t * .9 + v * 3)]; } }
+};
+const cv = $('view'), g = cv.getContext('2d'), P = 72;
+const dots = [[105, 29.5], [101, 82.5], [31, 104.5], [67.5, 146.5], [130.5, 163.5], [172, 102.5]];
+const logo = new Path2D(document.querySelector('.mark path').getAttribute('d'));
+const dust = Array.from({ length: 110 }, () => [Math.random(), Math.random(), Math.random()]), waves = [];
+const pages = all('.page'), arts = {}, btn = $('hold');
+let W, H, L, small, Rend, G, slow = 0, pace = 16, seen = 0, last = 0, mx = 0, my = 0, tx = 0, ty = 0, born = 0, since = 0;
+let page = '', reason = 0, go = null, bend = null, look = null;   // go: page change under way. bend: beams changing shape.
+const filmOf = id => films.findIndex(f => f.id === id), key = id => id === 'why' ? 'why' + reason : id;
+function size() {
+  const d = min(slow ? 1 : 2, devicePixelRatio || 1);
+  W = cv.clientWidth; H = cv.clientHeight; small = W <= 800; L = floor((small ? 30 : 44) * (slow > 1 ? .6 : 1)); Rend = hypot(W, H) * .56;
+  cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  for (const p of pages) { const a = p.querySelector('.art'); if (!a) continue; const r = a.getBoundingClientRect(), y = p.id === page ? scrollY : 0; arts[p.id] = [r.left + r.width / 2, r.top + y + r.height / 2, min(r.width / 2 / (small ? 1.02 : 1.08), r.height / 2 / (p.id === 'about' ? 1.04 : 1.06))]; }
+  const r = $('globe').getBoundingClientRect(); G = { x: r.left, y: r.top + (page === 'home' ? scrollY : 0), k: r.width / 199 };
+  arts.home = arts.services = [W / 2, H / 2, 1];
+}
+function place(k, u, v, t) {
+  const s = shape[k], p = s.f(u, v, t);
+  if (s.wide) return [W * (.5 + p[0] * .5), H * (.5 + p[1] * .46)];
+  const id = k.startsWith('why') ? 'why' : k, a = arts[id];
+  return [a[0] + p[0] * a[2], a[1] + p[1] * a[2] - (id === page ? scrollY : 0)];
+}
+function film(f, x, y, r, zoom) {
+  const q = f.pic; if (!q) { g.fillStyle = '#07123a'; g.fillRect(0, 0, W, H); return; }
+  const iw = q.videoWidth || q.width, ih = q.videoHeight || q.height, k = max(W / iw, H / ih), s = min(1, 2.04 * r / min(iw * k, ih * k)), w = iw * k * s * zoom, h = ih * k * s * zoom;
+  let X = x - w / 2, Y = y - h / 2;
+  if (s === 1) { X = min(0, max(W - w, W / 2 - w * f.focus - tx * 14)); Y = min(0, max(H - h, H / 2 - h / 2 - ty * 14)); if (r < Rend) X = mix(min(x - r, X), X, sm((r / Rend - .3) / .7)); }
+  g.drawImage(q, X, Y, w, h);
+}
+function night(c, t) {
+  const b = g.createRadialGradient(W * .6, H * .5, 0, W * .6, H * .5, max(W, H) * .75);
+  b.addColorStop(0, `rgb(${c[0] * .1 | 0},${c[1] * .1 | 0},${20 + c[2] * .18 | 0})`); b.addColorStop(1, '#01020c');
+  g.fillStyle = b; g.fillRect(0, 0, W, H);
+  for (const [a, o, z] of dust) { g.fillStyle = `rgba(190,215,255,${(.15 + .5 * z) * (.6 + .4 * sin(t * 1.5 + a * 40))})`; g.fillRect(a * W + tx * z * 18, (((o * H - scrollY * z * .3) % H) + H) % H + ty * z * 18, .8 + z * 1.4, .8 + z * 1.4); }
+}
+function shade(a) {
+  g.fillStyle = `rgba(3,8,44,${.34 * a})`; g.fillRect(0, 0, W, H);
+  const b = small ? g.createLinearGradient(0, H * .3, 0, H * .8) : g.createLinearGradient(0, H * .3, W * .58, 0);
+  b.addColorStop(small ? 1 : 0, `rgba(1,2,12,${.84 * a})`); b.addColorStop(small ? 0 : 1, 'rgba(1,2,12,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
+}
+// The logo with a film in every dot. z zooms towards dot n.
+function ball(n, e, t) {
+  const d = dots[n], z = pow(Rend / (10.5 * G.k), e), r = 10.5 * G.k * z, near = sm(r / (min(W, H) * .5)), s = G.k * z, top = G.y - (page === 'home' ? scrollY : 0);
+  const px = mix(G.x + d[0] * G.k, W / 2, near), py = mix(top + d[1] * G.k, H / 2, near), glow = (1 - e) * .5, cx = px + (99 - d[0]) * s, cy = py + (99 - d[1]) * s;
+  if (glow > .02) { const b = g.createRadialGradient(cx, cy, 80 * s, cx, cy, 135 * s); b.addColorStop(0, `rgba(31,213,157,${glow})`); b.addColorStop(1, 'rgba(31,213,157,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H); }
+  g.save(); g.translate(px - d[0] * s, py - d[1] * s); g.scale(s, s); g.fillStyle = '#01020c'; g.beginPath(); g.arc(99, 99, 97, 0, 7); g.fill(); g.fillStyle = '#1fd59d'; g.fill(logo, 'evenodd'); g.restore();
+  for (const k of [0, 1, 2, 3, 4, 5].filter(k => k !== n).concat(n)) {
+    const X = px + (dots[k][0] - d[0]) * s, Y = py + (dots[k][1] - d[1]) * s, on = look === k && !e, R = r * (on ? 1.28 : 1 + .04 * sin(t * 2.4 + k) * (1 - e));
+    if (X < -R || X > W + R || Y < -R || Y > H + R) continue;
+    g.save(); g.beginPath(); g.arc(X, Y, R, 0, 7); g.clip(); film(films[k], X, Y, R, 1); g.restore();
+    g.strokeStyle = '#fff'; g.lineWidth = max(1.5, min(4, R * .07)); g.beginPath(); g.arc(X, Y, R, 0, 7); g.stroke();
+  }
+  return [px, py, r];
+}
+function scene(id, t, age) {
+  const n = filmOf(id);
+  if (n >= 0) { film(films[n], W / 2, H / 2, Rend, 1 + .09 * sm(age / 14)); shade(sm(age / .8)); return; }
+  night(shape[key(id)].c, t); if (id === 'home') ball(0, 0, t);
+}
+// ---------- One frame ----------
+function draw(ms) {
+  if (!W || !page) return;
+  born ||= ms;
+  const t = ms / 1000; tx += (mx - tx) * .06; ty += (my - ty) * .06;
+  const was = hold; hold = pressed ? min(1, hold + .016) : hold > .995 ? 1 : max(0, hold - .03);
+  if (hold !== was) { btn.style.setProperty('--h', hold); btn.classList.toggle('done', hold > .6); if (hold === 1) btn.textContent = btn.dataset.done; }
+  while (waves.length && ms - waves[0].t > 2600) waves.shift();
+  g.globalCompositeOperation = 'source-over';
+  let ring = null, A = key(page), B = null, m = 0;
+  if (go) {
+    const x = min(1, (ms - go.at) / go.ms), n = filmOf(go.to), e = sm(x);
+    if (go.from === 'home' && n >= 0) { night(shape.home.c, t); ring = ball(n, e, t); }
+    else {
+      scene(go.from, t, 9); const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x, W / 2, near), py = mix(go.y, H / 2, near);
+      g.save(); g.beginPath(); g.arc(px, py, r, 0, 7); g.clip();
+      if (n >= 0) film(films[n], px, py, r, 1); else { night(shape[key(go.to)].c, t); if (go.to === 'home') ball(0, 0, t); }
+      g.restore(); ring = [px, py, max(r, min(W, H) * .06)];
+    }
+    ring[2] *= 1.05; A = go.look; B = key(go.to);
+    if (x < .7) { m = sm(x / .35); B = null; } else { A = B; B = null; m = 1 - sm((x - .7) / .3) * .0; }
+    if (x >= 1) { go = null; since = ms; bend = { ring, at: ms, ms: 800 }; }
+  } else {
+    scene(page, t, still.matches ? 9 : (ms - since) / 1000);
+    if (bend) { const x = min(1, (ms - bend.at) / bend.ms); if (bend.from) { B = A; A = bend.from; m = sm(x); } else { ring = bend.ring; m = 1 - sm(x); } if (x >= 1) { bend = null; ring = null; B = null; m = 0; } }
+  }
+  beams(A, B, m, ring, t, ms);
+  if (page === 'about') tags();
+}
+function beams(A, B, m, ring, t, ms) {
+  const a0 = shape[A], b0 = B && shape[B], c = (b0 ? a0.c.map((a, j) => mix(a, b0.c[j], m)) : ring ? a0.c.map(a => mix(a, 170, m * .4)) : a0.c).map(floor);
+  const al = mix(a0.a || 1, b0 ? b0.a || 1 : 1, m), sp = mix(a0.s || 1, b0 ? b0.s || 1 : 1, m), lens = still.matches ? 1 : sm((ms - born) / 2400);
+  g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round';
+  for (let n = 0; n < L; n++) {
+    const w = n / (L - 1) * 2 - 1, path = new Path2D();
+    for (let j = 0; j <= P; j++) {
+      const v = (j / P * 2 - 1) * lens; let p = m < 1 ? place(A, w, v, t) : null;
+      if (m > 0) {
+        let b;
+        if (B) b = place(B, w, v, t); else { const a = v * PI + w * .5 + t * .25, r = ring[2] * (1 + .07 * w * sin(a * 3 + t + w * 4) + .05 * (w + 1)); b = [ring[0] + r * cos(a), ring[1] + r * sin(a)]; }
+        p = p ? [mix(p[0], b[0], m), mix(p[1], b[1], m)] : b;
+      }
+      const o = page === 'about' ? 0 : sin((v + 1) * PI / 2) * (1 + w); let X = p[0] + tx * 22 * o, Y = p[1] + ty * 22 * o;
+      for (const q of waves) { const age = (ms - q.t) / 1000, dx = X - q.x, dy = Y - q.y, d = hypot(dx, dy) + 1, f = (d - age * 620) / 80; if (f > -2.5 && f < 2.5) { const z = Math.exp(-f * f - age * 1.1) * 42 / d; X += dx * z; Y += dy * z; } }
+      j ? path.lineTo(X, Y) : path.moveTo(X, Y);
+    }
+    g.setLineDash([]); g.strokeStyle = `rgba(${c},${.08 * al})`; g.lineWidth = 7; g.stroke(path);
+    g.strokeStyle = `rgba(${c},${(.4 + .3 * abs(w)) * al})`; g.lineWidth = 1.3; g.stroke(path);
+    g.setLineDash([46, 620]); g.lineDashOffset = -(t * (90 + 50 * sin(n * 7)) + n * 137); g.strokeStyle = `rgba(240,252,255,${.85 * al * sp})`; g.lineWidth = 2; g.stroke(path);
+  }
+  g.setLineDash([]);
+}
+// ---------- Changing page ----------
+const homeTitle = document.title;
+let tapX = null, tapY = null;
+function open(id, first) {
+  if (!$(id)?.classList.contains('page')) id = 'home';
+  if (id === page) return;
+  const from = page, now = performance.now(), quick = first || still.matches, before = from && key(from), y = scrollY;
+  $('sheet').classList.remove('show'); $('burger').setAttribute('aria-expanded', false); $('burger').textContent = $('burger').dataset.open;
+  for (const p of pages) p.classList.remove('in', 'on');
+  page = id; $(id).classList.add('on'); scrollTo(0, 0); size();
+  if (!quick) { const a = arts[from] || [W / 2, H / 2]; go = { from, to: id, look: before, at: now, ms: from === 'home' && filmOf(id) >= 0 ? 1700 : 1250, x: tapX ?? a[0], y: tapY ?? a[1] }; bend = null; }
+  else since = now;
+  tapX = tapY = null;
+  const reveal = () => { if (page === id) { $(id).classList.add('in'); if (!first) $(id).querySelector('h1').focus({ preventScroll: true }); } };
+  quick ? requestAnimationFrame(() => requestAnimationFrame(reveal)) : setTimeout(reveal, go.ms * .72);
+  document.querySelectorAll('.lang').forEach(a => { a.hash = id === 'home' ? '' : id; });
+  document.title = id === 'home' ? homeTitle : $(id).dataset.title + ' – ESB 4.0';
+  const n = filmOf(id), tab = n >= 0 ? 'services' : id;
+  all('.bar>a,.drop>a,#sheet>a').forEach(a => a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  films.forEach((f, k) => { if (f.clip) id === 'home' || k === n ? f.clip.play().catch(() => {}) : setTimeout(() => { if (page !== 'home' && page !== f.id) f.clip.pause(); }, 1800); });
+  if (still.matches) requestAnimationFrame(() => draw(4000));
+}
+addEventListener('hashchange', () => open(location.hash.slice(1) || 'home'));
+addEventListener('click', e => { if (e.target.closest('a[href^="#"]') && e.clientX) { tapX = e.clientX; tapY = e.clientY; } }, true);
+$('burger').onclick = () => { const s = $('sheet').classList.toggle('show'); $('burger').setAttribute('aria-expanded', s); $('burger').textContent = s ? $('burger').dataset.close : $('burger').dataset.open; };
+const step = d => { const n = filmOf(page); if (n >= 0) location.hash = films[(n + d + 6) % 6].id; };
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape' && $('sheet').classList.contains('show')) $('burger').click(); });
+let sx = 0, sy = 0;
+$('films').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$('films').addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (!pressed && abs(dx) > 70 && abs(dx) > abs(dy) * 2) step(dx < 0 ? 1 : -1); });
+// ---------- Touch and mouse ----------
+addEventListener('pointermove', e => { mx = e.clientX / W * 2 - 1; my = e.clientY / H * 2 - 1; });
+addEventListener('pointerdown', e => { waves.push({ x: e.clientX, y: e.clientY, t: performance.now() }); if (waves.length > 3) waves.shift(); });
+const press = on => e => { if (e.key && e.key !== ' ' && e.key !== 'Enter') return; if (e.key) e.preventDefault(); pressed = on; if (still.matches && on) { hold = .99; draw(4000); } };
+btn.addEventListener('pointerdown', press(true)); btn.addEventListener('keydown', press(true)); btn.addEventListener('keyup', press(false)); btn.addEventListener('contextmenu', e => e.preventDefault());
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { pressed = false; });
+all('#globe a').forEach((a, n) => { for (const k of ['pointerenter', 'focus']) a.addEventListener(k, () => { look = n; $('tip').textContent = films[n].name; }); for (const k of ['pointerleave', 'blur']) a.addEventListener(k, () => { look = null; }); });
+// ---------- Why choose us ----------
+const why = all('#reasons button');
+why.forEach((b, n) => { b.onclick = () => { if (n === reason) return; bend = { from: 'why' + reason, at: performance.now(), ms: 900 }; reason = n; why.forEach((o, k) => o.setAttribute('aria-expanded', k === n)); if (still.matches) { bend = null; draw(4000); } }; });
+// ---------- About us: words on a turning globe of light ----------
+const sets = JSON.parse($('globe-words').textContent);
+const ball3 = $('sphere'), tabs = all('#tabs button'); let words = [], grab = null;
+function tell(n) {
+  tabs.forEach((b, k) => b.setAttribute('aria-pressed', k === n)); $('told').textContent = sets[n][0]; words.forEach(w => w.e.remove());
+  words = sets[n][1].map((x, i, l) => { const e = document.createElement('span'); e.className = 'tag'; e.textContent = x; ball3.append(e); return { e, lon: i * 2.4, lat: ((i + .5) / l.length * 2 - 1) * 1.05 }; });
+  spin = .09; if (still.matches && page) draw(4000);
+}
+tabs.forEach((b, n) => { b.onclick = () => tell(n); });
+function tags() {
+  const R = arts.about[2] * .98, room = ball3.clientWidth / 2;
+  for (const w of words) {
+    const p = globe(w.lon, w.lat), f = (p[2] + 1) / 2, k = .62 + .42 * f, half = (w.half ||= w.e.offsetWidth / 2) * k;
+    const x = max(-room + half, min(room - half, p[0] * R));
+    w.e.style.transform = `translate(-50%,-50%) translate(${x}px,${p[1] * R}px) scale(${k})`; w.e.style.opacity = .16 + .84 * sm(f * 1.5 - .3); w.e.style.zIndex = f * 100 | 0;
+  }
+}
+ball3.addEventListener('pointerdown', e => { grab = [e.clientX, e.clientY]; ball3.setPointerCapture(e.pointerId); });
+ball3.addEventListener('pointermove', e => { if (!grab) return; spin = (e.clientX - grab[0]) / 170; turn += spin; tilt = max(-1, min(1, tilt - (e.clientY - grab[1]) / 300)); grab = [e.clientX, e.clientY]; if (still.matches) draw(4000); });
+for (const n of ['pointerup', 'pointercancel']) ball3.addEventListener(n, () => { grab = null; });
+// ---------- Contact ----------
+$('want').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const o of $('want').children) o.setAttribute('aria-pressed', o === b);
+  $('mail').href = 'mailto:info@esbconsulting.gr?subject=' + encodeURIComponent(b.dataset.subject); $('mail').textContent = $('mail').dataset.label + b.textContent;
+});
+function loop(ms) {
+  // On a slower device, draw less so that everything stays smooth.
+  if (last && ms - last < 200) { pace = mix(pace, ms - last, .04); if (++seen > 80 && pace > 25 && slow < 2) { slow++; seen = 0; pace = 16; size(); } }
+  last = ms; if (!grab) { spin = mix(spin, .003, .03); turn += spin; }
+  draw(ms); if (!still.matches) requestAnimationFrame(loop);
+}
+const fit = () => { words.forEach(w => { w.half = 0; }); size(); if (still.matches) draw(4000); };
+addEventListener('resize', fit); addEventListener('scroll', () => { if (still.matches) draw(4000); }, { passive: true });
+still.addEventListener('change', () => { if (!still.matches) requestAnimationFrame(loop); });
+tell(0); open(location.hash.slice(1) || 'home', true); document.fonts?.ready.then(fit); requestAnimationFrame(loop);
+}
