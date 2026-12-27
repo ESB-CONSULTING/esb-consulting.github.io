@@ -85,12 +85,15 @@ function street(x0, x1) {
 // ---------- The sky, in the order of the list of methods ----------
 const stars = [[-330, -1090], [-250, -1400], [40, -1235], [330, -1420], [360, -1120], [10, -1520]], links = [[0, 1], [1, 2], [2, 3], [2, 4], [0, 2], [1, 5], [5, 3], [3, 4]];
 const r0 = seed(12), dots = Array.from({ length: 420 }, () => [r0() * 5200 - 2600, -240 - r0() * 1700, r0(), r0() * T]);
+let starA = 1;
 function sky(active, x0, x1, y0, y1, moon) {
   for (const [x, y, z, a] of dots) if (x > x0 && x < x1 && y > y0 && y < y1) R(`rgba(225,235,255,${(.2 + .7 * z) * (.6 + .4 * sin(t * 1.7 + a))})`, x, y, 1.6 + z * 2.4, 1.6 + z * 2.4);
-  if (y0 < -760) {
+  starA += ((moon || view === 1 ? 1 : 0) - starA) * .07;
+  if (y0 < -760 && starA > .02) {
+    g.save(); g.globalAlpha = starA;
     if (moon) { O('#fff3cf', 640, -960, 44); O('rgba(9,16,70,1)', 662, -972, 40); }
     links.forEach(([a, b], i) => { const A = stars[a], B = stars[b], on = active === a || active === b; L(on ? 'rgba(31,213,157,.95)' : 'rgba(140,180,255,.5)', on ? 4 : 2.5, A, B); const q = (t * .28 + i * .21) % 1; glow(mix(A[0], B[0], q), mix(A[1], B[1], q), 20, '225,245,255', sm(q * 6) * sm((1 - q) * 6)); });
-    stars.forEach(([x, y], i) => { const on = active === i, k = (on ? 1.5 : 1) * (1 + .12 * sin(t * 2 + i)); glow(x, y, 78 * k, on ? '31,213,157' : '150,190,255', .8); g.save(); g.translate(x, y); g.rotate(t * .15 + i); g.scale(k, k); g.fillStyle = on ? '#1fd59d' : '#fff'; g.beginPath(); for (let j = 0; j < 8; j++) { const r = j % 2 ? 7 : 24; g.lineTo(cos(j * PI / 4) * r, sin(j * PI / 4) * r); } g.fill(); g.restore(); });
+    stars.forEach(([x, y], i) => { const on = active === i, k = (on ? 1.5 : 1) * (1 + .12 * sin(t * 2 + i)); glow(x, y, 78 * k, on ? '31,213,157' : '150,190,255', .8); g.save(); g.translate(x, y); g.rotate(t * .15 + i); g.scale(k, k); g.fillStyle = on ? '#1fd59d' : '#fff'; g.beginPath(); for (let j = 0; j < 8; j++) { const r = j % 2 ? 7 : 24; g.lineTo(cos(j * PI / 4) * r, sin(j * PI / 4) * r); } g.fill(); g.restore(); }); g.restore();
   }
 }
 // ---------- Labels keep the same size on every screen ----------

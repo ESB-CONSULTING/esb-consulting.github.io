@@ -128,10 +128,10 @@ function planet(ctx, o) {
   g = ctx; t = o.t; town.begin(g, t); const { W, H, small } = o, dt = lastT === null || o.still ? 0 : min(.1, max(0, t - lastT)); lastT = t;
   const Rp = small ? max(W * .66, H * .3) : min(H * .62, W * .37), cx = small ? W / 2 : W * .72, cy = (small ? o.floor + Rp * 1.42 : H + Rp * .2) - o.scroll, k = Rp / U; C = [cx, cy, Rp];
   if (aim !== null) { const d = ((aim - ang + PI) % T + T) % T - PI; ang += d * min(1, dt * 5 + (o.still ? 1 : 0)); if (abs(d) < .004) aim = null; } else if (!o.held) ang += (spin - (o.over ? 0 : .055)) * dt; spin *= .96;
-  // Sky
-  const q = (t / 13 + 1.7) % 4, i = floor(q), m = sm((q - i - .45) / .55), col = n => skies[i][n].map((v, j) => floor(mix(v, skies[(i + 1) % 4][n][j], m))), night = i === 3 ? 1 - m : i === 2 ? m : 0;
-  const b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, `rgb(${col(0)})`); b.addColorStop(.52, `rgb(${col(1)})`); b.addColorStop(1, `rgb(${col(2)})`); g.fillStyle = b; g.fillRect(0, 0, W, H);
-  if (night > .02) { const r = seed(9); for (let j = 0; j < 130; j++) { const x = r() * W, y = r() * H * .85, z = r(); R(`rgba(255,255,255,${night * (.3 + .6 * z) * (.6 + .4 * sin(t * 2 + j))})`, x, y, 1 + z * 1.8, 1 + z * 1.8); } }
+  // Sky. On phones the common sky is already there, and it is always sunset.
+  const q = o.air ? 1.75 : (t / 13 + 1.7) % 4, i = floor(q), m = sm((q - i - .45) / .55), col = n => skies[i][n].map((v, j) => floor(mix(v, skies[(i + 1) % 4][n][j], m))), night = i === 3 ? 1 - m : i === 2 ? m : 0;
+  if (!o.air) { const b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, `rgb(${col(0)})`); b.addColorStop(.52, `rgb(${col(1)})`); b.addColorStop(1, `rgb(${col(2)})`); g.fillStyle = b; g.fillRect(0, 0, W, H); }
+  if (night > .02 && !o.air) { const r = seed(9); for (let j = 0; j < 130; j++) { const x = r() * W, y = r() * H * .85, z = r(); R(`rgba(255,255,255,${night * (.3 + .6 * z) * (.6 + .4 * sin(t * 2 + j))})`, x, y, 1 + z * 1.8, 1 + z * 1.8); } }
   // Sun and moon take turns behind the planet
   for (const [z, c, at] of [[1, '255,236,170', 1], [0, '240,244,255', 3]]) { const d = ((q - at - .25 + 6) % 4 - 2) * .8, r = Rp * (small ? 1.72 : 1.62), x = cx + r * sin(d), y = cy - r * cos(d); if (abs(d) > 1.5) continue; glow(x, y, Rp * (z ? .55 : .3), c, z ? .75 : .5); if (z) O(`rgb(${c})`, x, y, Rp * .1); else { g.fillStyle = `rgb(${c})`; g.beginPath(); g.arc(x, y, Rp * .075, .9, .9 + PI); g.quadraticCurveTo(x + Rp * .03, y - Rp * .025, x + Rp * .075 * cos(.9), y + Rp * .075 * sin(.9)); g.fill(); } }
   if (o.beams) o.beams();
@@ -151,16 +151,50 @@ function planet(ctx, o) {
   for (let j = 0; j < 5; j++) { g.save(); g.rotate(t * .11 - j * .118 + ang * .2); g.translate(0, -U + 80); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-52, -46, 104, 40, j ? 7 : [7, 26, 7, 7]); g.fill(); R('#ff7d5c', -52, -17, 104, 7); for (let w = 0; w < 3; w++) R('#1c3f9e', -42 + w * 30, -38, 22, 15, 3); O('#1b2560', -30, -4, 7); O('#1b2560', 30, -4, 7); g.restore(); }
   g.restore();
 }
+// ---------- Phones: one sky and one beam from the top of the page to the bottom ----------
+// Colours by page: 0 = top of the first page, 1 = top of the second, and so on.
+const down = [[0, '#33208a'], [.36, '#8d3b9a'], [.62, '#dc5f86'], [.84, '#f0806e'], [1.05, '#f0806e'], [1.3, '#b84c9c'], [1.65, '#6a34a6'], [2, '#3d2690'], [2.5, '#1e1b6e'], [3, '#0d1552'], [3.4, '#081040'], [3.9, '#0a1136'], [4.04, '#0a1136'], [4.34, '#143c8a'], [4.68, '#3590c4'], [4.92, '#ffc79a'], [5, '#ffc79a']];
+const at = (o, v) => { const n = min(4, floor(v)); return mix(o.marks[n], o.marks[n + 1], v - n); };
+// o: W, h = height of this drawing, top = where it starts on the page, marks = where the five pages start and end.
+function air(ctx, o) {
+  g = ctx; t = o.t; town.begin(g, t); const end = o.marks[5], s = g.createLinearGradient(0, -o.top, 0, end - o.top);
+  for (const [v, c] of down) s.addColorStop(min(1, at(o, v) / end), c); g.fillStyle = s; g.fillRect(0, 0, o.W, o.h);
+  const r = seed(21); for (let i = 0; i < 420; i++) { const x = r() * o.W, y = r() * end - o.top, z = r(); if (y < 0 || y > o.h) continue; const v = (y + o.top) / end * 5, a = v < .6 ? .5 : v < 1.8 ? .12 : v < 4.2 ? 1 : .25; R(`rgba(255,255,255,${a * (.25 + .6 * z) * (.6 + .4 * sin(t * 1.8 + i))})`, x, y, 1 + z * 1.7, 1 + z * 1.7); }
+  for (let i = 0; i < 12; i++) { const y = at(o, 1.12 + i * .1) - o.top; if (y < -80 || y > o.h + 80) continue; const w = o.W + 340; cloud(((i * 263 + t * (5 + i % 3 * 3)) % w) - 170, y, .75 + i % 3 * .35, `rgba(255,255,255,${.3 - i * .016})`); }
+  ribbon(o);
+}
+function ribbon(o) {
+  const a = o.marks[1] - 150, b = at(o, 4.62), y0 = max(a, o.top - 20), y1 = min(b, o.top + o.h + 20); if (y0 >= y1) return;
+  const X = (u, y) => o.W * (.5 + .4 * sin(y / 310 + t * .1) * sm((b - y) / 500) + u * (.05 + .3 * abs(sin(y / 430 - t * .09 + .6))) * cos(y / 270 + u * .5));
+  const gap = at(o, 3.97), fade = y => sm((y - a) / 260) * sm((b - y) / 260) * sm((abs(y - gap) - 45) / 200), c = g.createLinearGradient(0, -o.top, 0, o.marks[5] - o.top);
+  [[1, '255,225,205', 0], [1.35, '255,205,235', .55], [2.1, '150,255,220', .55], [3, '110,190,255', .5], [3.75, '110,195,255', .4], [3.92, '110,200,255', 0], [4.02, '110,200,255', 0], [4.3, '110,220,255', .5], [4.45, '120,255,250', .6], [4.62, '120,255,250', 0]].forEach(([v, q, k]) => c.addColorStop(at(o, v) / o.marks[5], `rgba(${q},${k})`));
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round'; const N = 22;
+  for (let n = 0; n < N; n++) {
+    const u = n / (N - 1) * 2 - 1; g.strokeStyle = c; g.lineWidth = 1.2; g.beginPath(); for (let y = floor(y0 / 14) * 14; y <= y1 + 14; y += 14) g.lineTo(X(u, y), y - o.top); g.stroke();
+    const go = (t * (70 + 30 * sin(n * 7)) + n * 171) % 760; for (let y = floor((y0 - go) / 760) * 760 + go; y < y1; y += 760) { if (y < y0 - 60 || y < a) continue; g.strokeStyle = `rgba(255,255,255,${.8 * fade(y)})`; g.lineWidth = 2; g.beginPath(); for (let k = 0; k <= 5; k++) g.lineTo(X(u, y + k * 10), y + k * 10 - o.top); g.stroke(); }
+  }
+  g.restore();
+}
+// The planet sinks into a bank of clouds that belongs to both pages.
+function mist(ctx, o) {
+  g = ctx; t = o.t; town.begin(g, t);
+  const e = o.marks[4] - o.top; if (o.top < o.marks[4] - 1 && e < o.h + 5) { g.fillStyle = grad(0, e - 60, 0, e - 6, 'rgba(10,17,54,0)', '#0a1136'); g.fillRect(0, e - 60, o.W, 70); }
+  const y = o.marks[1] - o.top; if (y > o.h + 160 || y < -160) return;
+  const s = g.createLinearGradient(0, y - 90, 0, y); s.addColorStop(0, 'rgba(240,128,110,0)'); s.addColorStop(.85, '#f0806e'); s.addColorStop(1, '#f0806e'); if (o.top < o.marks[1] - 1) { g.fillStyle = s; g.fillRect(0, y - 90, o.W, 94); }
+  for (let i = 0; i < 9; i++) { const w = o.W + 260, x = ((i * 97 + t * (4 + i % 3 * 2)) % w) - 130; cloud(x, y - 16 + (i % 4) * 26, 1 + i % 3 * .3, `rgba(255,${226 + i % 3 * 8},${222 + i % 2 * 14},${.5 + i % 3 * .12})`); }
+}
 // A coloured evening sky for the pages without a place of their own.
-function sky(ctx, id, W, H, time) {
+function sky(ctx, id, W, H, time, hills) {
   g = ctx; t = time; town.begin(g, t); const [a, b, c, h1, h2] = id === 'contact' ? ['#0b3f8f', '#2f8fc4', '#ffd0a0', '#2f9c96', '#0d5a63'] : ['#1f1a78', '#7a3fae', '#ff9a72', '#7a3c9c', '#331f74'];
+  if (!hills) {
   const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, a); s.addColorStop(.55, b); s.addColorStop(1, c); g.fillStyle = s; g.fillRect(0, 0, W, H);
   const r = seed(5); for (let i = 0; i < 70; i++) R(`rgba(255,255,255,${.5 * r() * (.6 + .4 * sin(t * 2 + i))})`, r() * W, r() * H * .5, 2, 2);
   for (let i = 0; i < 5; i++) { const w = W + 400; cloud(((i * 377 + t * (7 + i * 2)) % w) - 200, H * (.2 + i * .11), .7 + i % 3 * .4, 'rgba(255,255,255,.3)'); }
+  }
   for (const [q, y, f, p] of [[h1, .84, .0034, 0], [h2, .93, .0052, 2]]) { g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 40; x += 40) g.lineTo(x, H * y - 34 * (sin(x * f + p) + .5 * sin(x * f * 2.3))); g.lineTo(W + 40, H); g.fill(); }
 }
 return {
-  service, sky, planet, places, base,
+  service, sky, air, mist, planet, places, base,
   // Where the label of a place goes: [x, y, visible 0..1, angle]
   spot(id, W, small) { const p = places.find(q => q.id === id), A = ((p.a * PI / 180 + ang + PI) % T + T) % T - PI, r = C[2] * (1 + (p.h * p.s + (small ? 70 : 50)) / U), x = C[0] + r * sin(A); return [x, C[1] - r * cos(A), small ? sm((.5 - abs(A)) / .14) : sm((1.02 - abs(A)) / .12) * sm((x - W * .5) / 50) * sm((W - 90 - x) / 50), A]; },
   aim(id) { aim = -places.find(p => p.id === id).a * PI / 180; }, push(px) { ang += px / C[2]; aim = null; }, fling(v) { spin = max(-2, min(2, v / C[2])); },

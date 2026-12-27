@@ -53,8 +53,8 @@ function place(k, u, v, t) {
 const down = id => id === page && !stacked ? scrollY : 0;   // how far a page is scrolled
 const options = (id, t) => { const a = arts[id]; return { W, H, small, t, tx, art: [a[0], a[1] - down(id), a[2]] }; };
 const film = (f, t, layer) => world.service(g, f.id, options(f.id, t), layer);
-function globe(t, beam) {
-  world.planet(g, { W, H, small, t, floor: room, scroll: down('home'), beams: beam, held: spun !== null, over: look !== null, look: look === null ? null : films[look].id, still: still.matches });
+function globe(t, beam, air) {
+  world.planet(g, { air, W, H, small, t, floor: room, scroll: down('home'), beams: beam, held: spun !== null, over: look !== null, look: look === null ? null : films[look].id, still: still.matches });
   const b = small ? g.createLinearGradient(0, 0, 0, H * .62) : g.createLinearGradient(0, H * .4, W * .56, H * .3); b.addColorStop(0, 'rgba(10,18,84,.62)'); b.addColorStop(small ? .7 : .55, 'rgba(10,18,84,.4)'); b.addColorStop(1, 'rgba(10,18,84,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
   names.forEach((a, n) => { const [x, y, o] = world.spot(films[n].id, W, small), w = a.offsetWidth / 2, X = max(w + 8, min(W - w - 8, x)); a.style.transform = `translate(${X - w}px,${y - 20 + down('home')}px)`; a.style.opacity = go ? 0 : o; a.classList.toggle('near', o > .5 && !go); });
 }
@@ -137,7 +137,7 @@ const homeTitle = document.title;
 let tapX = null, tapY = null;
 // ---------- Phones: the five pages are one normal page to scroll. Each has its own drawing, so all moves together. ----------
 const route = ['home', 'services', 'why', 'about', 'contact'], flow = matchMedia('(max-width:800px)'), stops = all('#stops a'), more = $('more');
-const sheets = route.map((id, n) => { const c = document.createElement('canvas'); c.className = 'back'; c.setAttribute('aria-hidden', true); $(id).prepend(c); return { id, el: $(id), c, x: c.getContext('2d'), pad: n ? 110 : 0, h: 0 }; });
+const sheets = route.map((id, n) => { const c = document.createElement('canvas'); c.className = 'back'; c.setAttribute('aria-hidden', true); $(id).prepend(c); return { id, el: $(id), c, x: c.getContext('2d'), pad: 0, h: 0, y: 0 }; });
 let stacked = false, turn = 0, filming = false, backTo = null;
 const inFlow = id => flow.matches && route.includes(id);
 function stack(on) {
@@ -146,8 +146,8 @@ function stack(on) {
 }
 function sizeStack(d) {
   for (const s of sheets) {
-    const h = s.el.offsetHeight + s.pad, w = floor(W * d), k = floor(h * d);
-    if (s.c.width !== w || s.c.height !== k) { s.c.width = w; s.c.height = k; s.c.style.height = h + 'px'; s.new = 1; } s.x.setTransform(d, 0, 0, d, 0, 0); s.h = h;
+    const h = s.el.offsetHeight + 3, w = floor(W * d), k = floor(h * d);
+    if (s.c.width !== w || s.c.height !== k) { s.c.width = w; s.c.height = k; s.c.style.height = h + 'px'; s.new = 1; } s.x.setTransform(d, 0, 0, d, 0, 0); s.h = h; s.y = s.el.offsetTop;
     const a = s.el.querySelector('.art'), top = s.el.getBoundingClientRect().top - s.pad;
     if (a) { const r = a.getBoundingClientRect(); arts[s.id] = [r.left + r.width / 2, r.top - top + r.height / 2, min(r.width / 2 / 1.02, r.height / 2 / 1.06)]; }
   }
@@ -155,11 +155,15 @@ function sizeStack(d) {
 function drawStack(ms, t) {
   const keep = [page, H, g], see = sheets.filter(s => { const q = s.el.getBoundingClientRect(); s.top = q.top - s.pad; return q.bottom > -40 && s.top < innerHeight + 80; });
   const why = see.some(s => s.id === 'why'); if (why !== filming) reel(filming = why);
-  turn++;
+  turn++; const marks = [...sheets.map(s => s.y), sheets[4].y + sheets[4].h - 3];
   sheets.forEach(s => {
     const n = see.indexOf(s); if (!s.new && !still.matches && (n < 0 || turn % see.length !== n)) return;   // two in view take turns
     s.new = 0; page = s.id; H = s.h; g = s.x; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    under = () => beams(key(s.id), null, 0, null, t, ms); scene(s.id, t, 9); if (front(s.id)) under();
+    const o = { W, h: s.h, top: s.y, marks, t }, own = () => beams(s.id, null, 0, null, t, ms);
+    world.air(g, o);
+    if (s.id === 'home') globe(t, own, true); if (s.id === 'about') paintTown(t);
+    if (s.id === 'contact') { world.sky(g, 'contact', W, H, t, true); own(); }
+    world.mist(g, o);
   });
   [page, H, g] = keep;
 }
