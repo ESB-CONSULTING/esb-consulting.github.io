@@ -27,7 +27,8 @@ const shape = {
   about: { wide: 1, a: .55, s: .5, c: [70, 110, 255], f: (u, v, t) => [v * 1.15, -.62 + sin(v * 2.8 + t * .22) * .16 + u * .24 * sin(v * 2 - t * .18 + .6)] },
   contact: { c: [31, 213, 175], f: (u, v, t) => { const d = (v + 1) * 3, i = min(5, floor(d + 1e-6)), q = d - i, k = .74 + .26 * (u + 1) / 2; return [mix(env[i][0], env[i + 1][0], q) * k + .02 * sin(t + u * 3), mix(env[i][1], env[i + 1][1], q) * k + .035 * sin(t * .9 + v * 3)]; } }
 };
-const cv = $('view'), g = cv.getContext('2d'), P = 72;
+const cv = $('view'), P = 72;
+let g = cv.getContext('2d'), paused = 0;   // paused: time during which the drawings stood still
 const logo = new Path2D(document.querySelector('.mark path').getAttribute('d'));
 const dust = Array.from({ length: 110 }, () => [Math.random(), Math.random(), Math.random()]), waves = [];
 const pages = all('.page'), arts = {}, btn = $('hold');
@@ -79,7 +80,7 @@ function scene(id, t, age) {
 function draw(ms) {
   if (!W || !page) return;
   born ||= ms;
-  const t = ms / 1000; tx += (mx - tx) * .06; ty += (my - ty) * .06;
+  const t = (ms - paused) / 1000; tx += (mx - tx) * .06; ty += (my - ty) * .06;
   const was = hold; hold = pressed ? min(1, hold + .016) : hold > .995 ? 1 : max(0, hold - .03);
   if (hold !== was) { btn.style.setProperty('--h', hold); btn.classList.toggle('done', hold > .6); if (hold === 1) btn.textContent = btn.dataset.done; }
   while (waves.length && ms - waves[0].t > 2600) waves.shift();
@@ -108,19 +109,23 @@ const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x
   }
 }
 const front = id => id !== 'about' && id !== 'home' && filmOf(id) < 0;
-// Scrolling to the next page: both pages move together while the beams stay and change shape.
+// Scrolling to the next page, on phones: one still picture melts softly into the next, so nothing rushes past.
+function freeze(id, t, ms) {
+  const c = document.createElement('canvas'), main = g; c.width = cv.width; c.height = cv.height; g = c.getContext('2d'); g.setTransform(main.getTransform());
+  under = () => beams(key(id), null, 0, null, t, ms); scene(id, t, 9); if (front(id)) under(); g = main; return c;
+}
 function slide(ms, t) {
-  const x = min(1, max(0, (ms - go.at) / go.ms)), e = x < .5 ? 4 * x * x * x : 1 - pow(2 - 2 * x, 3) / 2, d = go.dir, off = go.off = [-d * e * H, d * (1 - e) * H];
-  $(go.from).style.transform = `translateY(${off[0] - go.y0}px)`; $(go.to).style.transform = `translateY(${off[1]}px)`;
-  [go.from, go.to].forEach((id, n) => {
-    const y = off[n]; if (abs(y) > H - 1) return;
-    g.save(); g.beginPath(); g.rect(0, y, W, H); g.clip(); g.translate(0, y);
-    under = () => { g.save(); g.translate(0, -y); beams(key(go.from), key(go.to), sm(x), null, t, ms); g.restore(); };
-    scene(id, t, 9); if (front(id)) under(); g.restore();
-  });
+  const a = $(go.from).style, b = $(go.to).style, d = go.dir;
+  if (!go.pics) { go.pics = [freeze(go.from, t, ms), freeze(go.to, t, ms)]; go.at = ms; }
+  const x = min(1, max(0, (ms - go.at) / go.ms)), e = .5 - cos(PI * x) / 2, out = sm(x / .5), into = sm((x - .4) / .6);
+  g.drawImage(go.pics[0], 0, 0, W, H); g.globalAlpha = e; g.drawImage(go.pics[1], 0, 0, W, H); g.globalAlpha = 1;
+  a.opacity = 1 - out; a.transform = `translateY(${-go.y0 - d * 18 * out}px)`; b.opacity = into; b.transform = `translateY(${d * 18 * (1 - into)}px)`;
   if (x >= 1) { tidy(); since = ms - 9000; }
 }
-function tidy() { if (go && go.slide) { $(go.from).style.transform = $(go.to).style.transform = ''; $(go.from).classList.remove('leaving', 'in'); $(go.to).classList.remove('ready'); } go = null; }
+function tidy() {
+  if (go && go.slide) { for (const id of [go.from, go.to]) $(id).style.transform = $(id).style.opacity = ''; if (go.pics) paused += last - go.at; $(go.from).classList.remove('leaving', 'in'); $(go.to).classList.remove('ready'); }
+  go = null;
+}
 function beams(A, B, m, ring, t, ms) {
   const a0 = shape[A], b0 = B && shape[B], c = (b0 ? a0.c.map((a, j) => mix(a, b0.c[j], m)) : ring ? a0.c.map(a => mix(a, 170, m * .4)) : a0.c).map(floor);
   const al = mix(a0.a || 1, b0 ? b0.a || 1 : 1, m), sp = mix(a0.s || 1, b0 ? b0.s || 1 : 1, m), lens = still.matches ? 1 : sm((ms - born) / 2400);
@@ -162,11 +167,13 @@ function mark() {
 }
 more.onclick = () => travel(1);
 stops.forEach((a, n) => a.addEventListener('click', () => { const at = route.indexOf(filmOf(page) >= 0 ? 'services' : page); if (n !== at) turnTo = n > at ? 1 : -1; }));
+// Phones and tablets only: a computer always shows the menu, so there the pages change from the menu.
+const flow = matchMedia('(max-width:900px)');
 const atEdge = (d, near = 3) => d > 0 ? scrollY + innerHeight >= document.documentElement.scrollHeight - near : scrollY <= near;
 const shut = () => $('sheet').classList.contains('show');
 let push = null, wheeled = 0, rest = 0;
 addEventListener('wheel', e => {
-  if (e.ctrlKey || shut()) return;
+  if (!flow.matches || e.ctrlKey || shut()) return;
   const now = e.timeStamp, d = Math.sign(e.deltaY); if (!d || abs(e.deltaX) > abs(e.deltaY)) return;
   // One push of the wheel or trackpad turns one page, and only if it starts at the edge of the page.
   if (!push || now - wheeled > 180 || push.d !== d) push = { d, edge: atEdge(d, 100), sum: 0, done: now < rest ? now : 0 };
@@ -174,13 +181,13 @@ addEventListener('wheel', e => {
   if (push.edge && !push.done && !go && push.sum > 40) { push.done = now; rest = now + 1500; travel(d); }
 }, { passive: true });
 let from0 = null;
-addEventListener('touchstart', e => { from0 = e.touches.length > 1 || shut() || e.target.closest('#hold') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, up: atEdge(-1, 100), down: atEdge(1, 100) }; }, { passive: true });
+addEventListener('touchstart', e => { from0 = !flow.matches || e.touches.length > 1 || shut() || e.target.closest('#hold') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, up: atEdge(-1, 100), down: atEdge(1, 100) }; }, { passive: true });
 addEventListener('touchend', e => {
   if (!from0) return; const dx = e.changedTouches[0].clientX - from0.x, dy = e.changedTouches[0].clientY - from0.y, d = dy < 0 ? 1 : -1;
   if (abs(dy) > 55 && abs(dy) > abs(dx) * 1.4 && (d > 0 ? from0.down : from0.up)) travel(d); from0 = null;
 }, { passive: true });
 addEventListener('keydown', e => {
-  const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]; if (!d || shut() || (e.key === ' ' && e.target.closest('a,button'))) return;
+  const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]; if (!d || !flow.matches || shut() || (e.key === ' ' && e.target.closest('a,button'))) return;
   if (atEdge(d) && !e.repeat) { e.preventDefault(); travel(d); }
 });
 function open(id, first) {
@@ -193,7 +200,7 @@ function open(id, first) {
   const glide = way && !quick;   // the old page stays in view while it moves away, the new one arrives complete
   for (const p of pages) { if (glide && p.id === from) p.classList.add('leaving'); else p.classList.remove('in'); p.classList.remove('on'); }
   page = id; $(id).classList.add('on'); if (glide) $(id).classList.add('ready', 'in'); scrollTo(0, way < 0 ? document.documentElement.scrollHeight : 0); size(); mark();
-  if (!quick && way) { go = { slide: 1, from, to: id, dir: way, y0: y, at: now, ms: 1050, off: [0, way * H] }; bend = null; $(from).style.transform = `translateY(${-y}px)`; $(id).style.transform = `translateY(${way * H}px)`; }
+  if (!quick && way) { go = { slide: 1, from, to: id, dir: way, y0: y, at: now, ms: 1000 }; bend = null; $(from).style.transform = `translateY(${-y}px)`; $(id).style.opacity = 0; }
   else if (!quick) { const a = arts[from] || [W / 2, H / 2]; go = { from, to: id, look: before, at: now, ms: from === 'home' && filmOf(id) >= 0 ? 1500 : 1250, x: tapX ?? a[0], y: tapY ?? a[1] }; bend = null; }
   else since = now;
   tapX = tapY = null;
@@ -263,7 +270,7 @@ tabs.forEach((b, n) => { b.onclick = () => tell(n); });
 function paintTown(t) {
   const now = performance.now(), a = about.querySelector('.art').getBoundingClientRect(); if (now > wait && !still.matches) { move(1); wait = now + 2300; }
   if (held === null) pull *= .995;
-  town.draw(g, { W, H, box: { x: a.left, y: a.top - (go && go.slide ? go.off[page === 'about' ? 1 : 0] : 0), w: a.width, h: a.height }, small, t, view, words: sets[view][1], active, drift: 520 * sin(t * .13) + pull, font: 'Geologica, sans-serif', still: still.matches });
+  town.draw(g, { W, H, box: { x: a.left, y: a.top, w: a.width, h: a.height }, small, t, view, words: sets[view][1], active, drift: 520 * sin(t * .13) + pull, font: 'Geologica, sans-serif', still: still.matches });
 }
 about.addEventListener('pointermove', e => {
   if (held !== null && view === 2 && !small) { pull = max(-1300, min(1300, pull - e.movementX * 1.7)); return; }

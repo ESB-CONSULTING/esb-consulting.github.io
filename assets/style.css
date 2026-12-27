@@ -21,7 +21,8 @@ h1:focus,h1:focus-visible{outline:0}
 .page.on{position:relative;inset:auto;height:auto;min-height:100svh;overflow:clip;visibility:visible}
 .page.ready h1 b,.page.ready .up,.page.ready .up *{transition:none!important}
 .page.leaving{visibility:visible;height:auto;min-height:100svh;bottom:auto}
-/* The five stops at the side and the arrow to the next page. */
+@media(min-width:901px){#stops,#more{display:none!important}}
+/* Phones and tablets: the five stops at the side and the arrow to the next page. */
 #stops{position:fixed;z-index:3;right:max(14px,calc(var(--gut)*.28));top:50%;translate:0 -50%;display:flex;flex-direction:column;align-items:center}
 #stops a{display:grid;place-items:center;width:30px;height:28px;position:relative}#stops a::before{content:"";width:10px;height:10px;border-radius:9px;background:#fff;box-shadow:0 0 0 2px #0b155099;transition:height .4s,background .4s}
 #stops [aria-current]::before{height:24px;background:var(--green)}#stops a:hover::before{background:var(--green)}
