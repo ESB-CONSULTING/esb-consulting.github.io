@@ -28,7 +28,7 @@ const shape = {
   contact: { c: [31, 213, 175], f: (u, v, t) => { const d = (v + 1) * 3, i = min(5, floor(d + 1e-6)), q = d - i, k = .74 + .26 * (u + 1) / 2; return [mix(env[i][0], env[i + 1][0], q) * k + .02 * sin(t + u * 3), mix(env[i][1], env[i + 1][1], q) * k + .035 * sin(t * .9 + v * 3)]; } }
 };
 const cv = $('view'), P = 72;
-let g = cv.getContext('2d'), paused = 0;   // paused: time during which the drawings stood still
+let g = cv.getContext('2d');
 const logo = new Path2D(document.querySelector('.mark path').getAttribute('d'));
 const dust = Array.from({ length: 110 }, () => [Math.random(), Math.random(), Math.random()]), waves = [];
 const pages = all('.page'), arts = {}, btn = $('hold');
@@ -40,7 +40,7 @@ function size() {
   W = cv.clientWidth; H = cv.clientHeight; small = W <= 800; L = floor((small ? 30 : 44) * (slow > 1 ? .6 : 1)); Rend = hypot(W, H) * .56;
   cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   for (const p of pages) { const a = p.querySelector('.art'); if (!a) continue; const r = a.getBoundingClientRect(), y = p.id === page ? scrollY : 0; arts[p.id] = [r.left + r.width / 2, r.top + y + r.height / 2, min(r.width / 2 / (small ? 1.02 : 1.08), r.height / 2 / (p.id === 'about' ? 1.04 : 1.06))]; }
-  arts.home = arts.services = [W / 2, H / 2, 1]; room = $('home').querySelector('.room').offsetTop;
+  arts.home = arts.services = [W / 2, H / 2, 1]; room = $('home').querySelector('.room').offsetTop; if (stacked) sizeStack(d);
 }
 function place(k, u, v, t) {
   const s = shape[k], p = s.f(u, v, t);
@@ -50,13 +50,13 @@ function place(k, u, v, t) {
   const id = k, a = arts[id];
   return [a[0] + p[0] * a[2], a[1] + p[1] * a[2] - down(id)];
 }
-const down = id => id === page ? scrollY : go && go.slide && id === go.from ? go.y0 : 0;   // how far a page is scrolled
+const down = id => id === page && !stacked ? scrollY : 0;   // how far a page is scrolled
 const options = (id, t) => { const a = arts[id]; return { W, H, small, t, tx, art: [a[0], a[1] - down(id), a[2]] }; };
 const film = (f, t, layer) => world.service(g, f.id, options(f.id, t), layer);
 function globe(t, beam) {
   world.planet(g, { W, H, small, t, floor: room, scroll: down('home'), beams: beam, held: spun !== null, over: look !== null, look: look === null ? null : films[look].id, still: still.matches });
   const b = small ? g.createLinearGradient(0, 0, 0, H * .62) : g.createLinearGradient(0, H * .4, W * .56, H * .3); b.addColorStop(0, 'rgba(10,18,84,.62)'); b.addColorStop(small ? .7 : .55, 'rgba(10,18,84,.4)'); b.addColorStop(1, 'rgba(10,18,84,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
-  names.forEach((a, n) => { const [x, y, o] = world.spot(films[n].id, W, small), w = a.offsetWidth / 2, X = max(w + 8, min(W - w - 8, x)); a.style.transform = `translate(${X - w}px,${y - 20 + down('home')}px)`; a.style.opacity = go && !go.slide ? 0 : o; a.classList.toggle('near', o > .5 && !go); });
+  names.forEach((a, n) => { const [x, y, o] = world.spot(films[n].id, W, small), w = a.offsetWidth / 2, X = max(w + 8, min(W - w - 8, x)); a.style.transform = `translate(${X - w}px,${y - 20 + down('home')}px)`; a.style.opacity = go ? 0 : o; a.classList.toggle('near', o > .5 && !go); });
 }
 function night(c, t) {
   const b = g.createRadialGradient(W * .6, H * .5, 0, W * .6, H * .5, max(W, H) * .75);
@@ -71,7 +71,7 @@ function shade(a) {
   b.addColorStop(small ? 1 : 0, `rgba(4,8,44,${.74 * a})`); b.addColorStop(small ? 0 : 1, 'rgba(4,8,44,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
 }
 function scene(id, t, age) {
-  const n = filmOf(id), beam = go && !go.slide ? null : under;
+  const n = filmOf(id), beam = go ? null : under;
   if (n >= 0) { film(films[n], t, 0); if (beam) beam(); film(films[n], t, 1); shade(sm(age / .8)); return; }
   if (id === 'home') return globe(t, beam);
   backdrop(id, t); if (id === 'about') { if (beam) beam(); paintTown(t); }
@@ -80,18 +80,18 @@ function scene(id, t, age) {
 function draw(ms) {
   if (!W || !page) return;
   born ||= ms;
-  const t = (ms - paused) / 1000; tx += (mx - tx) * .06; ty += (my - ty) * .06;
+  const t = (ms) / 1000; if (stacked) mx = my = 0; tx += (mx - tx) * .06; ty += (my - ty) * .06;
   const was = hold; hold = pressed ? min(1, hold + .016) : hold > .995 ? 1 : max(0, hold - .03);
   if (hold !== was) { btn.style.setProperty('--h', hold); btn.classList.toggle('done', hold > .6); if (hold === 1) btn.textContent = btn.dataset.done; }
   while (waves.length && ms - waves[0].t > 2600) waves.shift();
+  if (stacked) return drawStack(ms, t);
   g.globalCompositeOperation = 'source-over';
   let ring = null, A = key(page), B = null, m = 0;
-  if (go && go.slide) return slide(ms, t);
   if (go) {
     const x = min(1, (ms - go.at) / go.ms), n = filmOf(go.to), e = sm(x);
 const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x, W / 2, near), py = mix(go.y, H / 2, near), z = go.from === 'home' && n >= 0 ? 1 + e * e * 1.8 : 1;
     // Leaving the planet for a service flies towards its place.
-    g.save(); g.translate(go.x, go.y); g.scale(z, z); g.translate(-go.x, -go.y); scene(go.from, t, 9); g.restore();
+    g.save(); g.translate(go.x, go.y); g.scale(z, z); g.translate(-go.x, -go.y); if (go.pic) g.drawImage(go.pic, 0, 0, W, H); else scene(go.from, t, 9); g.restore();
     g.save(); g.beginPath(); g.arc(px, py, r, 0, 7); g.clip();
     if (n >= 0) { film(films[n], t, 0); film(films[n], t, 1); } else if (go.to === 'home') globe(t); else { backdrop(go.to, t); if (go.to === 'about') paintTown(t); }
     g.restore(); ring = [px, py, max(r, min(W, H) * .06)];
@@ -109,23 +109,6 @@ const r = 10 * pow(Rend / 10, e), near = sm(r / (min(W, H) * .5)), px = mix(go.x
   }
 }
 const front = id => id !== 'about' && id !== 'home' && filmOf(id) < 0;
-// Scrolling to the next page, on phones: one still picture melts softly into the next, so nothing rushes past.
-function freeze(id, t, ms) {
-  const c = document.createElement('canvas'), main = g; c.width = cv.width; c.height = cv.height; g = c.getContext('2d'); g.setTransform(main.getTransform());
-  under = () => beams(key(id), null, 0, null, t, ms); scene(id, t, 9); if (front(id)) under(); g = main; return c;
-}
-function slide(ms, t) {
-  const a = $(go.from).style, b = $(go.to).style, d = go.dir;
-  if (!go.pics) { go.pics = [freeze(go.from, t, ms), freeze(go.to, t, ms)]; go.at = ms; }
-  const x = min(1, max(0, (ms - go.at) / go.ms)), e = .5 - cos(PI * x) / 2, out = sm(x / .5), into = sm((x - .4) / .6);
-  g.drawImage(go.pics[0], 0, 0, W, H); g.globalAlpha = e; g.drawImage(go.pics[1], 0, 0, W, H); g.globalAlpha = 1;
-  a.opacity = 1 - out; a.transform = `translateY(${-go.y0 - d * 18 * out}px)`; b.opacity = into; b.transform = `translateY(${d * 18 * (1 - into)}px)`;
-  if (x >= 1) { tidy(); since = ms - 9000; }
-}
-function tidy() {
-  if (go && go.slide) { for (const id of [go.from, go.to]) $(id).style.transform = $(id).style.opacity = ''; if (go.pics) paused += last - go.at; $(go.from).classList.remove('leaving', 'in'); $(go.to).classList.remove('ready'); }
-  go = null;
-}
 function beams(A, B, m, ring, t, ms) {
   const a0 = shape[A], b0 = B && shape[B], c = (b0 ? a0.c.map((a, j) => mix(a, b0.c[j], m)) : ring ? a0.c.map(a => mix(a, 170, m * .4)) : a0.c).map(floor);
   const al = mix(a0.a || 1, b0 ? b0.a || 1 : 1, m), sp = mix(a0.s || 1, b0 ? b0.s || 1 : 1, m), lens = still.matches ? 1 : sm((ms - born) / 2400);
@@ -151,68 +134,74 @@ function beams(A, B, m, ring, t, ms) {
 }
 // ---------- Changing page ----------
 const homeTitle = document.title;
-let tapX = null, tapY = null, turnTo = 0;
-// ---------- Scrolling from page to page ----------
-const route = ['home', 'services', 'why', 'about', 'contact'], stops = all('#stops a'), more = $('more');
-// A service leads to the next service; after the last one the route goes on.
-function beside(d) {
-  const n = filmOf(page); if (n >= 0) return n + d < 0 ? 'services' : n + d > 5 ? 'why' : films[n + d].id;
-  return route[route.indexOf(page) + d];
+let tapX = null, tapY = null;
+// ---------- Phones: the five pages are one normal page to scroll. Each has its own drawing, so all moves together. ----------
+const route = ['home', 'services', 'why', 'about', 'contact'], flow = matchMedia('(max-width:800px)'), stops = all('#stops a'), more = $('more');
+const sheets = route.map((id, n) => { const c = document.createElement('canvas'); c.className = 'back'; c.setAttribute('aria-hidden', true); $(id).prepend(c); return { id, el: $(id), c, x: c.getContext('2d'), pad: n ? 110 : 0, h: 0 }; });
+let stacked = false, turn = 0, filming = false, backTo = null;
+const inFlow = id => flow.matches && route.includes(id);
+function stack(on) {
+  if (stacked === on) return; stacked = on; document.documentElement.classList.toggle('stack', on);
+  for (const s of sheets) { s.el.classList.toggle('on', on); s.el.classList.toggle('in', on); s.new = 1; }
 }
-function travel(d) { const to = beside(d); if (!to || go) return; turnTo = d; location.hash = to; }
-function mark() {
-  const at = route.indexOf(filmOf(page) >= 0 ? 'services' : page), to = beside(1);
-  stops.forEach((a, n) => n === at ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  more.hidden = !to; if (to) { more.setAttribute('aria-label', $(to).dataset.title); more.firstElementChild.textContent = $(to).dataset.title; } more.classList.toggle('first', page === 'home');
+function sizeStack(d) {
+  for (const s of sheets) {
+    const h = s.el.offsetHeight + s.pad, w = floor(W * d), k = floor(h * d);
+    if (s.c.width !== w || s.c.height !== k) { s.c.width = w; s.c.height = k; s.c.style.height = h + 'px'; s.new = 1; } s.x.setTransform(d, 0, 0, d, 0, 0); s.h = h;
+    const a = s.el.querySelector('.art'), top = s.el.getBoundingClientRect().top - s.pad;
+    if (a) { const r = a.getBoundingClientRect(); arts[s.id] = [r.left + r.width / 2, r.top - top + r.height / 2, min(r.width / 2 / 1.02, r.height / 2 / 1.06)]; }
+  }
 }
-more.onclick = () => travel(1);
-stops.forEach((a, n) => a.addEventListener('click', () => { const at = route.indexOf(filmOf(page) >= 0 ? 'services' : page); if (n !== at) turnTo = n > at ? 1 : -1; }));
-// Phones and tablets only: a computer always shows the menu, so there the pages change from the menu.
-const flow = matchMedia('(max-width:900px)');
-const atEdge = (d, near = 3) => d > 0 ? scrollY + innerHeight >= document.documentElement.scrollHeight - near : scrollY <= near;
-const shut = () => $('sheet').classList.contains('show');
-let push = null, wheeled = 0, rest = 0;
-addEventListener('wheel', e => {
-  if (!flow.matches || e.ctrlKey || shut()) return;
-  const now = e.timeStamp, d = Math.sign(e.deltaY); if (!d || abs(e.deltaX) > abs(e.deltaY)) return;
-  // One push of the wheel or trackpad turns one page, and only if it starts at the edge of the page.
-  if (!push || now - wheeled > 180 || push.d !== d) push = { d, edge: atEdge(d, 100), sum: 0, done: now < rest ? now : 0 };
-  wheeled = now; push.sum += abs(e.deltaY) * (e.deltaMode ? 30 : 1);
-  if (push.edge && !push.done && !go && push.sum > 40) { push.done = now; rest = now + 1500; travel(d); }
+function drawStack(ms, t) {
+  const keep = [page, H, g], see = sheets.filter(s => { const q = s.el.getBoundingClientRect(); s.top = q.top - s.pad; return q.bottom > -40 && s.top < innerHeight + 80; });
+  const why = see.some(s => s.id === 'why'); if (why !== filming) reel(filming = why);
+  turn++;
+  sheets.forEach(s => {
+    const n = see.indexOf(s); if (!s.new && !still.matches && (n < 0 || turn % see.length !== n)) return;   // two in view take turns
+    s.new = 0; page = s.id; H = s.h; g = s.x; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    under = () => beams(key(s.id), null, 0, null, t, ms); scene(s.id, t, 9); if (front(s.id)) under();
+  });
+  [page, H, g] = keep;
+}
+// What the phone shows right now, as a picture, for the flight into a service.
+function shot() { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'), d = cv.width / W; for (const s of sheets) { const y = (s.el.getBoundingClientRect().top - s.pad) * d; if (y < c.height && y + s.c.height > 0) x.drawImage(s.c, 0, y); } return c; }
+function mark(id) {
+  const n = route.indexOf(filmOf(id) >= 0 ? 'services' : id), tab = route[n];
+  stops.forEach((a, k) => k === n ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  all('.bar>a,.drop>a,#sheet>a').forEach(a => a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('.lang').forEach(a => { a.hash = id === 'home' ? '' : id; });
+  document.title = id === 'home' ? homeTitle : $(id).dataset.title + ' – ESB 4.0';
+}
+addEventListener('scroll', () => {
+  if (!stacked) return; let id = 'home'; for (const s of sheets) if (s.el.getBoundingClientRect().top < innerHeight * .45) id = s.id;
+  if (id === page) return; page = id; mark(id); try { history.replaceState(null, '', '#' + id); } catch { /* the address stays as it was */ }
 }, { passive: true });
-let from0 = null;
-addEventListener('touchstart', e => { from0 = !flow.matches || e.touches.length > 1 || shut() || e.target.closest('#hold') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, up: atEdge(-1, 100), down: atEdge(1, 100) }; }, { passive: true });
-addEventListener('touchend', e => {
-  if (!from0) return; const dx = e.changedTouches[0].clientX - from0.x, dy = e.changedTouches[0].clientY - from0.y, d = dy < 0 ? 1 : -1;
-  if (abs(dy) > 55 && abs(dy) > abs(dx) * 1.4 && (d > 0 ? from0.down : from0.up)) travel(d); from0 = null;
-}, { passive: true });
-addEventListener('keydown', e => {
-  const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]; if (!d || !flow.matches || shut() || (e.key === ' ' && e.target.closest('a,button'))) return;
-  if (atEdge(d) && !e.repeat) { e.preventDefault(); travel(d); }
-});
+more.firstElementChild.textContent = $('services').dataset.title;
+more.onclick = () => $('services').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
+$('sheet').addEventListener('click', e => { if (e.target.closest('a')) closeSheet(); });
+const closeSheet = () => { $('sheet').classList.remove('show'); $('burger').setAttribute('aria-expanded', false); $('burger').textContent = $('burger').dataset.open; };
 function open(id, first) {
   if (!$(id)?.classList.contains('page')) id = 'home';
-  const way = turnTo; turnTo = 0;
-  if (id === page) return;
-  if (go) tidy();
-  const from = page, now = performance.now(), quick = first || still.matches, before = from && key(from), y = scrollY;
-  $('sheet').classList.remove('show'); $('burger').setAttribute('aria-expanded', false); $('burger').textContent = $('burger').dataset.open;
-  const glide = way && !quick;   // the old page stays in view while it moves away, the new one arrives complete
-  for (const p of pages) { if (glide && p.id === from) p.classList.add('leaving'); else p.classList.remove('in'); p.classList.remove('on'); }
-  page = id; $(id).classList.add('on'); if (glide) $(id).classList.add('ready', 'in'); scrollTo(0, way < 0 ? document.documentElement.scrollHeight : 0); size(); mark();
-  if (!quick && way) { go = { slide: 1, from, to: id, dir: way, y0: y, at: now, ms: 1000 }; bend = null; $(from).style.transform = `translateY(${-y}px)`; $(id).style.opacity = 0; }
-  else if (!quick) { const a = arts[from] || [W / 2, H / 2]; go = { from, to: id, look: before, at: now, ms: from === 'home' && filmOf(id) >= 0 ? 1500 : 1250, x: tapX ?? a[0], y: tapY ?? a[1] }; bend = null; }
+  if (id === page && !first) { if (stacked) $(id).scrollIntoView(); return; }
+  const from = page, now = performance.now(), was = stacked, y = scrollY; closeSheet(); go = null;
+  if (inFlow(id)) {
+    if (from && filmOf(from) >= 0) pages.forEach(p => p.classList.remove('in', 'on'));
+    stack(true); page = id; size(); scrollTo(0, backTo && backTo.id === id ? backTo.y : id === 'home' ? 0 : $(id).offsetTop); backTo = null; mark(id);
+    if (still.matches) requestAnimationFrame(() => draw(4000)); return;
+  }
+  const quick = first || still.matches, pic = was && !quick ? shot() : null;
+  if (was) { backTo = { id: from, y }; reel(filming = false); } stack(false);
+  for (const p of pages) p.classList.remove('in', 'on');
+  page = id; $(id).classList.add('on'); scrollTo(0, 0); size(); mark(id);
+  if (!quick) { const a = !was && arts[from] || [W / 2, H / 2]; go = { from, to: id, pic, look: key(from), at: now, ms: from === 'home' && filmOf(id) >= 0 ? 1500 : 1250, x: tapX ?? a[0], y: tapY ?? a[1] }; bend = null; }
   else since = now;
   tapX = tapY = null;
   const reveal = () => { if (page === id) { $(id).classList.add('in'); if (!first) $(id).querySelector('h1').focus({ preventScroll: true }); } };
-  quick ? requestAnimationFrame(() => requestAnimationFrame(reveal)) : setTimeout(reveal, go.ms * (way ? .3 : .72));
-  document.querySelectorAll('.lang').forEach(a => { a.hash = id === 'home' ? '' : id; });
-  document.title = id === 'home' ? homeTitle : $(id).dataset.title + ' – ESB 4.0';
-  const n = filmOf(id), tab = n >= 0 ? 'services' : id;
-  all('.bar>a,.drop>a,#sheet>a').forEach(a => a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  quick ? requestAnimationFrame(() => requestAnimationFrame(reveal)) : setTimeout(reveal, go.ms * .72);
   reel(id === 'why'); if (id === 'about') wait = now + 3200;
   if (still.matches) requestAnimationFrame(() => draw(4000));
 }
+flow.addEventListener('change', () => { const id = page; page = ''; stack(false); pages.forEach(p => p.classList.remove('in', 'on')); open(id, true); });
 addEventListener('hashchange', () => open(location.hash.slice(1) || 'home'));
 addEventListener('click', e => { if (e.target.closest('a[href^="#"]') && e.clientX) { tapX = e.clientX; tapY = e.clientY; } }, true);
 $('burger').onclick = () => { const s = $('sheet').classList.toggle('show'); $('burger').setAttribute('aria-expanded', s); $('burger').textContent = s ? $('burger').dataset.close : $('burger').dataset.open; };
@@ -223,7 +212,7 @@ $('films').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy =
 $('films').addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (!pressed && abs(dx) > 70 && abs(dx) > abs(dy) * 2) step(dx < 0 ? 1 : -1); });
 // ---------- Touch and mouse ----------
 addEventListener('pointermove', e => { mx = e.clientX / W * 2 - 1; my = e.clientY / H * 2 - 1; });
-addEventListener('pointerdown', e => { waves.push({ x: e.clientX, y: e.clientY, t: performance.now() }); if (waves.length > 3) waves.shift(); });
+addEventListener('pointerdown', e => { if (!stacked) waves.push({ x: e.clientX, y: e.clientY, t: performance.now() }); if (waves.length > 3) waves.shift(); });
 const press = on => e => { if (e.key && e.key !== ' ' && e.key !== 'Enter') return; if (e.key) e.preventDefault(); pressed = on; if (still.matches && on) { hold = .99; draw(4000); } };
 btn.addEventListener('pointerdown', press(true)); btn.addEventListener('keydown', press(true)); btn.addEventListener('keyup', press(false)); btn.addEventListener('contextmenu', e => e.preventDefault());
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { pressed = false; });
@@ -267,20 +256,21 @@ function tell(n) {
   if (still.matches && page) draw(4000);
 }
 tabs.forEach((b, n) => { b.onclick = () => tell(n); });
+const townTop = () => stacked ? $('about').querySelector('.back').getBoundingClientRect().top : 0;
 function paintTown(t) {
   const now = performance.now(), a = about.querySelector('.art').getBoundingClientRect(); if (now > wait && !still.matches) { move(1); wait = now + 2300; }
   if (held === null) pull *= .995;
-  town.draw(g, { W, H, box: { x: a.left, y: a.top, w: a.width, h: a.height }, small, t, view, words: sets[view][1], active, drift: 520 * sin(t * .13) + pull, font: 'Geologica, sans-serif', still: still.matches });
+  town.draw(g, { W, H, box: { x: a.left, y: a.top - townTop(), w: a.width, h: a.height }, small, t, view, words: sets[view][1], active, drift: 520 * sin(t * .13) + pull, font: 'Geologica, sans-serif', still: still.matches });
 }
 about.addEventListener('pointermove', e => {
   if (held !== null && view === 2 && !small) { pull = max(-1300, min(1300, pull - e.movementX * 1.7)); return; }
   if (e.pointerType !== 'mouse' || e.target.closest('button')) return;
-  const n = town.hit(e.clientX, e.clientY); about.style.cursor = n >= 0 ? 'pointer' : ''; if (n >= 0) { active = n; wait = performance.now() + 3500; if (still.matches) draw(4000); }
+  const n = town.hit(e.clientX, e.clientY - townTop()); about.style.cursor = n >= 0 ? 'pointer' : ''; if (n >= 0) { active = n; wait = performance.now() + 3500; if (still.matches) draw(4000); }
 });
 about.addEventListener('pointerdown', e => { if (!e.target.closest('button')) held = e.clientX; });
 addEventListener('pointerup', e => {
   if (held === null) return; const d = e.clientX - held; held = null; if (page !== 'about') return;
-  if (small && view === 2 && abs(d) > 35) move(d < 0 ? 1 : -1); else if (abs(d) < 10) { const n = town.hit(e.clientX, e.clientY); if (n >= 0) active = n; }
+  if (small && view === 2 && abs(d) > 35) move(d < 0 ? 1 : -1); else if (abs(d) < 10) { const n = town.hit(e.clientX, e.clientY - townTop()); if (n >= 0) active = n; }
   wait = performance.now() + 5000; if (still.matches) draw(4000);
 });
 addEventListener('pointercancel', () => { held = null; });
@@ -299,5 +289,5 @@ function loop(ms) {
 const fit = () => { size(); if (still.matches) draw(4000); };
 addEventListener('resize', fit); addEventListener('scroll', () => { if (still.matches) draw(4000); }, { passive: true });
 still.addEventListener('change', () => { if (!still.matches) requestAnimationFrame(loop); });
-tell(0); open(location.hash.slice(1) || 'home', true); document.fonts?.ready.then(fit); requestAnimationFrame(loop);
+tell(0); open(location.hash.slice(1) || 'home', true); document.fonts?.ready.then(() => { fit(); if (stacked && page !== 'home') $(page).scrollIntoView(); }); requestAnimationFrame(loop);
 }
